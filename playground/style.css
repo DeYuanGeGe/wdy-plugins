@@ -89,13 +89,17 @@ h1 {
   --kbox-accent-bg: #344e40;
   --kbox-accent-color: #9ed5b5;
   --kbox-muted-color: #b4c3ba;
-  --kbox-hover-bg: #405248;
+  --kbox-hover-bg: #1c201e;
   --kbox-window-shadow: 0 12px 32px rgb(0 0 0 / 28%), 0 2px 6px rgb(0 0 0 / 18%);
   --kbox-resize-color: #789483;
   --kbox-toolbar-bg: rgb(33 46 39 / 94%);
   --kbox-toolbar-shadow: 0 8px 24px rgb(0 0 0 / 28%);
   --kbox-toolbar-item-bg: #344e40;
   --kbox-toolbar-item-hover-bg: #405a49;
+  --kbox-tooltip-bg: #edf4ef;
+  --kbox-tooltip-color: #202b27;
+  --kbox-tooltip-border: #789483;
+  --kbox-tooltip-shadow: 0 4px 12px rgb(0 0 0 / 28%);
 }
 
 .overview__value {

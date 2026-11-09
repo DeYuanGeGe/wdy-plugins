@@ -6,15 +6,15 @@ export interface KBoxItemPosition {
 }
 
 export interface KBoxItemSize {
-  width: number
-  height: number
+  width: number | string
+  height: number | string
 }
 
 export interface KBoxItemProps {
   title?: string
   icon?: string
-  initialPosition?: KBoxItemPosition
-  initialSize?: KBoxItemSize
+  position?: KBoxItemPosition
+  size?: KBoxItemSize
 }
 
 export const KBox: DefineComponent & Plugin & { name: 'KBox' }

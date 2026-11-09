@@ -16,7 +16,7 @@ const minimizedItems = computed(() => context?.items.value.filter((item) => item
       :key="item.id"
       class="k-toolbar__item"
       type="button"
-      :title="item.title"
+      :data-tooltip="item.title"
       :aria-label="`恢复 ${item.title}`"
       @click="context.restoreItem(item.id)"
     >

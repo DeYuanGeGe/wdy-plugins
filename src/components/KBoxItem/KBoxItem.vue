@@ -8,11 +8,11 @@ defineOptions({ name: 'KBoxItem' })
 const props = defineProps({
   title: { type: String, default: 'Untitled window' },
   icon: { type: String, default: '' },
-  initialPosition: {
+  position: {
     type: Object,
     default: undefined
   },
-  initialSize: {
+  size: {
     type: Object,
     default: undefined
   }
@@ -26,8 +26,8 @@ const iconRenderer = slots.icon
   ? markRaw(defineComponent({ setup: () => () => slots.icon() }))
   : null
 const element = ref(null)
-const position = reactive({ x: props.initialPosition?.x ?? 0, y: props.initialPosition?.y ?? 0 })
-const size = reactive({ width: props.initialSize?.width ?? 320, height: props.initialSize?.height ?? 220 })
+const position = reactive({ x: props.position?.x ?? 0, y: props.position?.y ?? 0 })
+const size = reactive({ width: props.size?.width ?? 320, height: props.size?.height ?? 220 })
 const item = reactive({
   id: `kbox-item-${useId()}`,
   title: props.title,
@@ -59,26 +59,29 @@ const updateAutomaticLayout = () => {
   const availableHeight = Math.max(140, bounds.height - inset * 2)
 
   if (!hasResized) {
-    if (props.initialSize?.width == null) {
+    if (props.size?.width == null) {
       size.width = Math.min(420, Math.max(260, bounds.width * 0.36), availableWidth)
     }
-    if (props.initialSize?.height == null) {
+    if (props.size?.height == null) {
       size.height = Math.min(320, Math.max(200, bounds.height * 0.48), availableHeight)
     }
   }
 
   if (!hasMoved) {
-    const columns = Math.max(1, Math.floor((availableWidth + gap) / (size.width + gap)))
+    const measuredSize = element.value.getBoundingClientRect()
+    const layoutWidth = typeof size.width === 'number' ? size.width : measuredSize.width
+    const layoutHeight = typeof size.height === 'number' ? size.height : measuredSize.height
+    const columns = Math.max(1, Math.floor((availableWidth + gap) / (layoutWidth + gap)))
     const column = layoutIndex % columns
     const row = Math.floor(layoutIndex / columns)
-    const maxX = Math.max(inset, bounds.width - size.width - inset)
-    const maxY = Math.max(inset, bounds.height - size.height - inset)
+    const maxX = Math.max(0, bounds.width - layoutWidth - inset)
+    const maxY = Math.max(0, bounds.height - layoutHeight - inset)
 
-    if (props.initialPosition?.x == null) {
-      position.x = Math.min(inset + column * (size.width + gap), maxX)
+    if (props.position?.x == null) {
+      position.x = Math.min(inset + column * (layoutWidth + gap), maxX)
     }
-    if (props.initialPosition?.y == null) {
-      position.y = Math.min(inset + row * (size.height + gap), maxY)
+    if (props.position?.y == null) {
+      position.y = Math.min(inset + row * (layoutHeight + gap), maxY)
     }
   }
 }
@@ -86,8 +89,8 @@ const updateAutomaticLayout = () => {
 const itemStyle = computed(() => ({
   left: item.maximized ? '0px' : `${position.x}px`,
   top: item.maximized ? '0px' : `${position.y}px`,
-  width: item.maximized ? '100%' : `${size.width}px`,
-  height: item.maximized ? '100%' : `${size.height}px`,
+  width: item.maximized ? '100%' : typeof size.width === 'number' ? `${size.width}px` : size.width,
+  height: item.maximized ? '100%' : typeof size.height === 'number' ? `${size.height}px` : size.height,
   zIndex: item.zIndex
 }))
 

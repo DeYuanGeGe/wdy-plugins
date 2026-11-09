@@ -20,7 +20,7 @@ const isNight = ref(false)
     </header>
 
     <KBox class="workspace">
-      <KBoxItem title="项目概览" icon="01">
+      <KBoxItem title="项目概览" icon="01" :size="{height:'100%'}">
         <template #icon>
           <span class="demo-item-icon">P</span>
         </template>
@@ -32,7 +32,7 @@ const isNight = ref(false)
         </div>
       </KBoxItem>
 
-      <KBoxItem title="最近活动" icon="02">
+      <KBoxItem title="最近活动" icon="02" :size="{height:'50%'}">
         <ul class="activity-list">
           <li><span class="activity-dot activity-dot--green" /> ToolBar 状态同步 <time>刚刚</time></li>
           <li><span class="activity-dot activity-dot--amber" /> KBoxItem 交互完成 <time>2 分钟前</time></li>
@@ -40,7 +40,7 @@ const isNight = ref(false)
         </ul>
       </KBoxItem>
 
-      <KBoxItem title="快捷操作" icon="03">
+      <KBoxItem title="快捷操作" icon="03" :size="{height:'80%',width:'80%'}">
         <div class="quick-actions">
           <button type="button">新建面板</button>
           <button type="button">打开设置</button>
