@@ -1,0 +1,12 @@
+.kbox {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  background-color: var(--kbox-workspace-bg, #edf1ed);
+  background-image: linear-gradient(var(--kbox-grid-color, #dce4df) 1px, transparent 1px),
+    linear-gradient(90deg, var(--kbox-grid-color, #dce4df) 1px, transparent 1px);
+  background-size: 24px 24px;
+}

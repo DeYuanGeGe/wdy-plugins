@@ -1,11 +1,27 @@
-import type { App, Plugin } from 'vue'
+import type { App, DefineComponent, Plugin } from 'vue'
 
-export const ToolBar: Plugin & {
-  name: 'KToolBar'
+export interface KBoxItemPosition {
+  x: number
+  y: number
 }
 
+export interface KBoxItemSize {
+  width: number
+  height: number
+}
+
+export interface KBoxItemProps {
+  title?: string
+  icon?: string
+  initialPosition?: KBoxItemPosition
+  initialSize?: KBoxItemSize
+}
+
+export const KBox: DefineComponent & Plugin & { name: 'KBox' }
+export const KBoxItem: DefineComponent<KBoxItemProps> & Plugin & { name: 'KBoxItem' }
+export const ToolBar: DefineComponent & Plugin & { name: 'KToolBar' }
 export const install: (app: App) => void
 
-declare const KBox: Plugin
+declare const KBoxPlugin: Plugin
 
-export default KBox
+export default KBoxPlugin

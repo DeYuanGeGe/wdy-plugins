@@ -1,0 +1,1 @@
+export const KBOX_CONTEXT = Symbol('KBoxContext')

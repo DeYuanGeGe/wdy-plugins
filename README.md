@@ -1,5 +1,83 @@
-# Vue 3 + Vite
+# KBox
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+KBox is a Vue 3 floating-window layout component. Arrange child panels by dragging their title bars, minimize them into a toolbar, and restore or maximize them as needed.
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+## Install
+
+```sh
+pnpm add kbox
+```
+
+Import the stylesheet once in your application entry:
+
+```js
+import 'kbox/style.css'
+```
+
+## Usage
+
+```vue
+<script setup>
+import { KBox, KBoxItem } from 'kbox'
+</script>
+
+<template>
+	<div class="workspace">
+		<KBox>
+			<KBoxItem
+				title="Project"
+			>
+				<template #icon>
+					<MyIcon />
+				</template>
+				<p>Panel content</p>
+			</KBoxItem>
+		</KBox>
+	</div>
+</template>
+
+<style>
+.workspace {
+	width: 100%;
+	height: 600px;
+}
+</style>
+```
+
+`KBox` can also be installed globally with `app.use(KBoxPlugin)` using the default export. `KBoxItem` must be a descendant of `KBox`. The toolbar is built into `KBox`; minimized panels appear there and can be restored with a click. Hovering a toolbar icon shows the panel title. Provide an `icon` prop for text icons or an `#icon` slot for an icon component; the slot content is reused in both the panel header and toolbar. By default, panel size is calculated from the workspace dimensions and panels are arranged in insertion order. `initialPosition` and `initialSize` are optional overrides when a specific layout is needed.
+
+## Theming
+
+KBox colors are CSS custom properties. Override them on a `KBox` instance or any ancestor to theme one workspace without affecting others:
+
+```css
+.theme-dark {
+	--kbox-workspace-bg: #202b27;
+	--kbox-grid-color: #304039;
+	--kbox-surface-bg: #293631;
+	--kbox-border-color: #45584e;
+	--kbox-text-color: #edf4ef;
+	--kbox-header-bg: #303e37;
+	--kbox-divider-color: #45554d;
+	--kbox-accent-bg: #344e40;
+	--kbox-accent-color: #9ed5b5;
+	--kbox-muted-color: #b4c3ba;
+	--kbox-hover-bg: #405248;
+	--kbox-window-shadow: 0 12px 32px rgb(0 0 0 / 28%);
+	--kbox-resize-color: #789483;
+	--kbox-toolbar-bg: rgb(33 46 39 / 94%);
+	--kbox-toolbar-shadow: 0 8px 24px rgb(0 0 0 / 28%);
+	--kbox-toolbar-item-bg: #344e40;
+	--kbox-toolbar-item-hover-bg: #405a49;
+}
+```
+
+Available variables: `--kbox-workspace-bg`, `--kbox-grid-color`, `--kbox-surface-bg`, `--kbox-border-color`, `--kbox-text-color`, `--kbox-header-bg`, `--kbox-divider-color`, `--kbox-accent-bg`, `--kbox-accent-color`, `--kbox-muted-color`, `--kbox-hover-bg`, `--kbox-window-shadow`, `--kbox-resize-color`, `--kbox-toolbar-bg`, `--kbox-toolbar-shadow`, `--kbox-toolbar-item-bg`, and `--kbox-toolbar-item-hover-bg`.
+
+## Development
+
+```sh
+pnpm install
+pnpm dev
+pnpm build
+```

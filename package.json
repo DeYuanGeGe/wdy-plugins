@@ -2,14 +2,14 @@
   "name": "kbox",
   "version": "0.0.0",
   "type": "module",
-  "main": "./dist/kbox.umd.js",
+  "main": "./dist/kbox.cjs",
   "module": "./dist/kbox.es.js",
   "types": "./index.d.ts",
   "exports": {
     ".": {
       "types": "./index.d.ts",
       "import": "./dist/kbox.es.js",
-      "require": "./dist/kbox.umd.js"
+      "require": "./dist/kbox.cjs"
     },
     "./style.css": "./dist/style.css"
   },
@@ -23,7 +23,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prepack": "npm run build"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
@@ -32,5 +33,8 @@
     "@vitejs/plugin-vue": "^6.0.10",
     "vite": "^8.3.6",
     "vue": "^3.5.44"
+  },
+  "dependencies": {
+    "interactjs": "^1.10.28"
   }
 }

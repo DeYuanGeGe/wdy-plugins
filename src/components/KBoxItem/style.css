@@ -1,0 +1,107 @@
+.kbox-item {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--kbox-border-color, #cbd4ce);
+  border-radius: 8px;
+  background: var(--kbox-surface-bg, #fff);
+  box-shadow: var(--kbox-window-shadow, 0 12px 32px rgb(23 45 39 / 14%), 0 2px 6px rgb(23 45 39 / 8%));
+  color: var(--kbox-text-color, #1d302b);
+}
+
+.kbox-item--maximized {
+  border-radius: 0;
+}
+
+.kbox-item__header {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--kbox-divider-color, #e6ebe7);
+  background: var(--kbox-header-bg, #fbfcfb);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.kbox-item__header:active {
+  cursor: grabbing;
+}
+
+.kbox-item__mark {
+  display: grid;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--kbox-accent-bg, #dcece4);
+  color: var(--kbox-accent-color, #286347);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.kbox-item__title {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbox-item__controls {
+  display: flex;
+  gap: 4px;
+}
+
+.kbox-item__controls button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--kbox-muted-color, #52635c);
+  cursor: pointer;
+  font: inherit;
+  font-size: 17px;
+}
+
+.kbox-item__controls button:hover {
+  background: var(--kbox-hover-bg, #e8eeea);
+}
+
+.kbox-item__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+.kbox-item__resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-right: 2px solid var(--kbox-resize-color, #82958a);
+  border-bottom: 2px solid var(--kbox-resize-color, #82958a);
+  border-radius: 0 0 6px;
+  background: transparent;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.kbox-item__resize-handle:hover {
+  border-color: var(--kbox-accent-color, #286347);
+}

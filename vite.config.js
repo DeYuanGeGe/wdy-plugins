@@ -16,8 +16,8 @@ export default defineConfig(({ command }) => ({
       entry: resolve(dir, 'src/index.js'),
       name: 'KBox',
       cssFileName: 'style',
-      fileName: (format) => `kbox.${format === 'es' ? 'es' : 'umd'}.js`,
-      formats: ['es', 'umd']
+      fileName: (format) => `kbox.${format === 'es' ? 'es.js' : format === 'cjs' ? 'cjs' : 'umd.js'}`,
+      formats: ['es', 'cjs', 'umd']
     },
     rollupOptions: {
       external: ['vue'],
