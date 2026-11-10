@@ -30,7 +30,8 @@
   height: 38px;
   padding: 0;
   place-items: center;
-  border: 0;
+  box-sizing: border-box;
+  border: 2px solid transparent;
   border-radius: 6px;
   background: var(--kbox-toolbar-item-bg, #e9f1ec);
   color: var(--kbox-accent-color, #286347);
@@ -44,12 +45,35 @@
   background: var(--kbox-toolbar-item-hover-bg, #d9e9df);
 }
 
+.k-toolbar__item--active {
+  border-color: var(--kbox-accent-color, #286347);
+  background: var(--kbox-accent-color, #286347);
+  box-shadow: 0 0 0 2px var(--kbox-toolbar-bg, #fff);
+  color: #fff;
+}
+
+.k-toolbar__item--minimized {
+  background: var(--kbox-minimized-item-bg, #dce4df);
+  color: var(--kbox-muted-color, #52635c);
+  filter: grayscale(0.7);
+  opacity: 0.58;
+}
+
+.k-toolbar__item--minimized .k-toolbar__icon {
+  transform: scale(0.72);
+  transition: transform 140ms ease;
+}
+
+.k-toolbar__item--minimized:hover {
+  opacity: 0.88;
+}
+
 .k-toolbar__item::after {
   position: absolute;
   bottom: calc(100% + 9px);
   left: 50%;
   z-index: 1;
-  max-width: min(240px, calc(100vw - 24px));
+  width: min(240px, calc(100vw - 24px));
   padding: 6px 9px;
   transform: translate(-50%, 4px);
   border: 1px solid var(--kbox-tooltip-border, transparent);

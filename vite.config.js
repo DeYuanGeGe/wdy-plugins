@@ -28,5 +28,8 @@ export default defineConfig(({ command }) => ({
         }
       }
     }
+  },
+  server:{
+    host:true
   }
 }))

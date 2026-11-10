@@ -44,7 +44,7 @@ import { KBox, KBoxItem } from '@wdy90/kbox'
 </style>
 ```
 
-`KBox` can also be installed globally with `app.use(KBoxPlugin)` using the default export. `KBoxItem` must be a descendant of `KBox`. The toolbar is built into `KBox`; minimized panels appear there and can be restored with a click. Hover or keyboard-focus a toolbar icon to show its themed tooltip. Provide an `icon` prop for text icons or an `#icon` slot for an icon component; the slot content is reused in both the panel header and toolbar. By default, panel size is calculated from the workspace dimensions and panels are arranged in insertion order. `position` and `size` are optional overrides when a specific layout is needed. Numeric size values are pixels; string values accept CSS sizes such as `"100%"`, `"40rem"`, or `"calc(100% - 32px)"`.
+`KBox` can also be installed globally with `app.use(KBoxPlugin)` using the default export. `KBoxItem` must be a descendant of `KBox`. The toolbar is built into `KBox`; minimized panels appear there and can be restored with a click. Hover or keyboard-focus a toolbar icon to show its themed tooltip. Provide an `icon` prop for text icons or an `#icon` slot for an icon component; the slot content is reused in both the panel header and toolbar. By default, panel size is calculated from the workspace dimensions and panels are arranged in insertion order. `position` and `size` are optional overrides when a specific layout is needed. Numeric size values are pixels; string values accept CSS sizes such as `"100%"`, `"40rem"`, or `"calc(100% - 32px)"`. Use `minIs` or `v-model:min-is` to control a panel's minimized state; panels that exceed the available layout area are automatically minimized into the toolbar.
 
 ## Theming
 

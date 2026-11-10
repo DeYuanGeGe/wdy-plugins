@@ -25,7 +25,8 @@ const activateItem = (id) => {
 const restoreItem = (id) => {
   const item = items.value.find((candidate) => candidate.id === id)
   if (!item) return
-  item.minimized = false
+  if (item.restore) item.restore()
+  else item.minimized = false
   activateItem(id)
 }
 
@@ -34,7 +35,9 @@ provide(KBOX_CONTEXT, { items, registerItem, unregisterItem, activateItem, resto
 
 <template>
   <div class="kbox">
-    <slot />
+    <div class="kbox__content">
+      <slot />
+    </div>
     <ToolBar />
   </div>
 </template>

@@ -1,0 +1,18 @@
+{
+	"semi": true,
+	"useTabs": true,
+	"printWidth": 800,
+	"singleQuote": false,
+	"insertPragma": false,
+	"trailingComma": "none",
+	"requirePragma": false,
+	"bracketSpacing": true,
+	"arrowParens": "always",
+	"quoteProps": "as-needed",
+	"bracketSameLine": true,
+	"endOfLine": "auto",
+	"singleAttributePerLine": false,
+	"vueIndentScriptAndStyle": false,
+	"embeddedLanguageFormatting": "auto",
+	"htmlWhitespaceSensitivity": "strict"
+}

@@ -13,6 +13,7 @@ export interface KBoxItemSize {
 export interface KBoxItemProps {
   title?: string
   icon?: string
+  minIs?: boolean
   position?: KBoxItemPosition
   size?: KBoxItemSize
 }

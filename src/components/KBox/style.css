@@ -10,3 +10,9 @@
     linear-gradient(90deg, var(--kbox-grid-color, #dce4df) 1px, transparent 1px);
   background-size: 24px 24px;
 }
+
+.kbox__content {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}

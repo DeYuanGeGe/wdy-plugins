@@ -1,6 +1,6 @@
 {
   "name": "@wdy90/kbox",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "type": "module",
   "main": "./dist/kbox.cjs",
   "module": "./dist/kbox.es.js",
