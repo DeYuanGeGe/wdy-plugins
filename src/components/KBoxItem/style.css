@@ -1,8 +1,12 @@
 .kbox-item {
-  position: absolute;
+  position: relative;
+  flex: 1 1 0;
+  box-sizing: border-box;
+  min-width: min(240px, 100%);
+  min-height: 160px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid var(--kbox-border-color, #cbd4ce);
   border-radius: 8px;
   background: var(--kbox-surface-bg, #fff);
@@ -11,6 +15,40 @@
 
 .kbox-item--maximized {
   border-radius: 0;
+}
+
+.kbox-item--maximized .kbox-item__header {
+  border-radius: 0;
+}
+
+.kbox-item--dragging {
+  opacity: 0.48;
+}
+
+.kbox-item--drop-target::after {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border: 2px solid var(--kbox-accent-color, #286347);
+  background: color-mix(in srgb, var(--kbox-accent-bg, #dcece4) 42%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.kbox-item--drop-target[data-drop-side='left']::after {
+  border-left-width: 6px;
+}
+
+.kbox-item--drop-target[data-drop-side='right']::after {
+  border-right-width: 6px;
+}
+
+.kbox-item--drop-target[data-drop-side='top']::after {
+  border-top-width: 6px;
+}
+
+.kbox-item--drop-target[data-drop-side='bottom']::after {
+  border-bottom-width: 6px;
 }
 
 .kbox-window-enter-active,
@@ -41,6 +79,7 @@
   min-width: 0;
   padding: 0 10px 0 14px;
   border-bottom: 1px solid var(--kbox-divider-color, #e6ebe7);
+  border-radius: 7px 7px 0 0;
   background: var(--kbox-header-bg, #fbfcfb);
   cursor: grab;
   touch-action: none;
@@ -103,21 +142,49 @@
 
 .kbox-item__resize-handle {
   position: absolute;
-  right: 0;
-  bottom: 0;
   z-index: 2;
-  width: 18px;
-  height: 18px;
   padding: 0;
   border: 0;
-  border-right: 2px solid var(--kbox-resize-color, #82958a);
-  border-bottom: 2px solid var(--kbox-resize-color, #82958a);
-  border-radius: 0 0 6px;
   background: transparent;
-  cursor: nwse-resize;
+  opacity: 0;
   touch-action: none;
 }
 
-.kbox-item__resize-handle:hover {
-  border-color: var(--kbox-accent-color, #286347);
+.kbox-item__resize-handle--right {
+  top: 0;
+  right: -4px;
+  bottom: -1px;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.kbox-item__resize-handle--right::after {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  bottom: 0;
+  border-right: 2px solid var(--kbox-resize-color, #82958a);
+  content: '';
+}
+
+.kbox-item__resize-handle--bottom {
+  right: -1px;
+  bottom: -4px;
+  left: -1px;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.kbox-item__resize-handle--bottom::after {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  left: 0;
+  border-bottom: 2px solid var(--kbox-resize-color, #82958a);
+  content: '';
+}
+
+.kbox-item:hover .kbox-item__resize-handle,
+.kbox-item__resize-handle:focus-visible {
+  opacity: 1;
 }

@@ -1,10 +1,5 @@
 import type { App, DefineComponent, Plugin } from 'vue'
 
-export interface KBoxItemPosition {
-  x: number
-  y: number
-}
-
 export interface KBoxItemSize {
   width: number | string
   height: number | string
@@ -14,7 +9,6 @@ export interface KBoxItemProps {
   title?: string
   icon?: string
   minIs?: boolean
-  position?: KBoxItemPosition
   size?: KBoxItemSize
 }
 

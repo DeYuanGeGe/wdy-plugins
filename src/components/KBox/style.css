@@ -14,5 +14,10 @@
 .kbox__content {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-flow: row wrap;
+  align-content: stretch;
+  align-items: stretch;
+  gap: 0;
   overflow: hidden;
 }
