@@ -55,7 +55,6 @@
 .k-toolbar__item--minimized {
   background: var(--kbox-minimized-item-bg, #dce4df);
   color: var(--kbox-muted-color, #52635c);
-  filter: grayscale(0.7);
   opacity: 0.58;
 }
 
@@ -103,8 +102,8 @@
 
 .k-toolbar__icon {
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   overflow: hidden;
   place-items: center;
 }
@@ -116,4 +115,5 @@
   display: block;
   max-width: 100%;
   max-height: 100%;
+  font-size:24px;
 }

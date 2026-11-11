@@ -6,7 +6,6 @@
   border: 1px solid var(--kbox-border-color, #cbd4ce);
   border-radius: 8px;
   background: var(--kbox-surface-bg, #fff);
-  box-shadow: var(--kbox-window-shadow, 0 12px 32px rgb(23 45 39 / 14%), 0 2px 6px rgb(23 45 39 / 8%));
   color: var(--kbox-text-color, #1d302b);
 }
 
@@ -54,9 +53,6 @@
 
 .kbox-item__mark {
   display: grid;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
   place-items: center;
   border-radius: 6px;
   background: var(--kbox-accent-bg, #dcece4);

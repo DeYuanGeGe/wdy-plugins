@@ -62,8 +62,6 @@ KBox colors are CSS custom properties. Override them on a `KBox` instance or any
 	--kbox-accent-bg: #344e40;
 	--kbox-accent-color: #9ed5b5;
 	--kbox-muted-color: #b4c3ba;
-	--kbox-hover-bg: #405248;
-	--kbox-window-shadow: 0 12px 32px rgb(0 0 0 / 28%);
 	--kbox-resize-color: #789483;
 	--kbox-toolbar-bg: rgb(33 46 39 / 94%);
 	--kbox-toolbar-shadow: 0 8px 24px rgb(0 0 0 / 28%);
