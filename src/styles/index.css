@@ -1,4 +1,147 @@
 /* 库级样式入口：全局变量与各组件样式汇总于此 */
 @import '../components/KBox/style.css';
-@import '../components/KBoxItem/style.css';
 @import '../components/ToolBar/style.css';
+
+/* KBoxItem：绝对定位面板，无自身背景，继承宿主容器表面 */
+.kbox-item {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--kbox-text-color, #1d302b);
+}
+
+.kbox-item--dragging {
+  opacity: 0.72;
+}
+
+.kbox-item--maximized {
+  border-color: transparent;
+}
+
+.kbox-item__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  background-color: var(--kbox-header-bg, #eef3ef);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.kbox-item__header:active {
+  cursor: grabbing;
+}
+
+.kbox-item__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--kbox-text-color, #1d302b);
+  font-size: 11px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.kbox-item__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.kbox-item__controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.kbox-item__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kbox-button-color, #52635c);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kbox-item__button:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--kbox-button-hover-color, #1d302b);
+}
+
+.kbox-item__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+/* 拖动停靠时目标面板上的落点高亮 */
+.kbox-item__drop {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  border: 2px solid currentColor;
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.kbox-item__drop--left {
+  inset: 0 50% 0 0;
+}
+
+.kbox-item__drop--right {
+  inset: 0 0 0 50%;
+}
+
+.kbox-item__drop--top {
+  inset: 0 0 50% 0;
+}
+
+.kbox-item__drop--bottom {
+  inset: 50% 0 0 0;
+}
+
+.kbox-item__drop--center {
+  inset: 18%;
+}
+
+.kbox-window-enter-active,
+.kbox-window-leave-active {
+  transition: opacity 140ms ease;
+}
+
+.kbox-window-enter-from,
+.kbox-window-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kbox-window-enter-active,
+  .kbox-window-leave-active {
+    transition: none;
+  }
+}

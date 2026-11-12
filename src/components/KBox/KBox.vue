@@ -1,118 +1,161 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef } from 'vue'
 import ToolBar from '../ToolBar/index.js'
 import { KBOX_CONTEXT } from '../../utils/kboxContext.js'
+import { buildGrid, computeRects, createLeaf, insertLeaf, insertLeafAuto, removeLeaf } from '../../utils/layoutTree.js'
 
 defineOptions({ name: 'KBox' })
 
+const MIN_WIDTH = 240
+const MIN_HEIGHT = 160
+const SASH_SIZE = 8
+
 const content = ref(null)
 const items = ref([])
-let nextZIndex = 1
-let resizeObserver
-let overflowCheckQueued = false
-let minimizeInProgress = false
+const tree = shallowRef(null)
+const rects = ref({})
+const sashes = ref([])
+const area = reactive({ width: 0, height: 0 })
 const dragState = reactive({ sourceId: null, targetId: null, side: null })
 
-// 按行的实际位置分组并统一分配行高：手动调过高度的行保持该高度，
-// 其余行均分剩余空间。同一行内面板等高，避免调整高度后出现缝隙。
-const applyRowHeights = (bounds) => {
-  const rows = []
-  items.value.forEach((item) => {
-    if (item.minimized || !item.element) return
-    const rect = item.element.getBoundingClientRect()
-    const row = rows.find((candidate) => Math.abs(candidate.top - rect.top) < 2)
-    if (row) row.items.push(item)
-    else rows.push({ top: rect.top, items: [item] })
-  })
-  if (!rows.length) return
+let resizeObserver
+let nextZIndex = 1
+let layoutQueued = false
+let minCheckPending = false
+let gridReady = false
 
-  const isLocked = (row) => row.items.some((item) => item.heightLocked)
-  const lockedHeight = (row) => Math.max(
-    0,
-    ...row.items.map((item) => (item.heightLocked ? Number(item.getHeight?.() ?? 0) : 0))
-  )
+const hasMinimizedItems = computed(() => items.value.some((item) => item.minimized))
 
-  const lockedTotal = rows.reduce((sum, row) => sum + (isLocked(row) ? lockedHeight(row) : 0), 0)
-  const flexibleRows = rows.filter((row) => !isLocked(row))
-  const flexibleHeight = flexibleRows.length
-    ? Math.max(160, (bounds.height - lockedTotal) / flexibleRows.length)
-    : 0
-
-  rows.forEach((row) => {
-    const height = isLocked(row) ? lockedHeight(row) : flexibleHeight
-    if (height <= 0) return
-    row.items.forEach((item) => item.setLayoutHeight?.(Math.floor(height)))
-  })
-}
-
-const checkOverflow = () => {
-  if (overflowCheckQueued || minimizeInProgress) return
-  overflowCheckQueued = true
-
-  nextTick(() => {
-    overflowCheckQueued = false
-    const bounds = content.value?.getBoundingClientRect()
-    if (!bounds) return
-
-    applyRowHeights(bounds)
-
-    const overflowingItem = items.value.find((item) => {
-      if (item.minimized || item.maximized || !item.element) return false
-      const rect = item.element.getBoundingClientRect()
-      return rect.left < bounds.left - 1
-        || rect.top < bounds.top - 1
-        || rect.right > bounds.right + 1
-        || rect.bottom > bounds.bottom + 1
-    })
-
-    if (overflowingItem) {
-      minimizeInProgress = true
-      overflowingItem.autoMinimized = true
-      overflowingItem.setMinIs(true)
-    }
-  })
-}
-
-const onItemMinimizeComplete = () => {
-  minimizeInProgress = false
-  checkOverflow()
-}
-
-const registerItem = (item) => {
-  item.order = items.value.length
-  items.value.push(item)
-  activateItem(item.id)
-  resizeObserver?.observe(item.element)
-  checkOverflow()
-}
-
-const unregisterItem = (id) => {
-  const item = items.value.find((candidate) => candidate.id === id)
-  if (item?.element) resizeObserver?.unobserve(item.element)
-  items.value = items.value.filter((item) => item.id !== id)
-  checkOverflow()
-}
+const itemById = (id) => items.value.find((item) => item.id === id)
 
 const activateItem = (id) => {
-  const item = items.value.find((candidate) => candidate.id === id)
+  const item = itemById(id)
   if (item) item.zIndex = nextZIndex++
 }
 
+// 目标列数：接近正方形，同时受容器实际宽度约束
+const columnsFor = (count) => {
+  const byWidth = Math.max(1, Math.floor((area.width || 1024) / (MIN_WIDTH * 1.35)))
+  return Math.max(1, Math.min(Math.ceil(Math.sqrt(count)), byWidth, count))
+}
+
+const layout = () => {
+  const el = content.value
+  if (!el) return
+  const width = el.clientWidth
+  const height = el.clientHeight
+  area.width = width
+  area.height = height
+  if (!width || !height) return
+
+  // 首次拿到真实尺寸后按容器宽高规范化网格
+  if (!gridReady && items.value.length) {
+    gridReady = true
+    tree.value = buildGrid(items.value.map((item) => item.id), columnsFor(items.value.length))
+  }
+
+  const maximized = items.value.find((item) => item.maximized && !item.minimized)
+  if (!tree.value) {
+    rects.value = {}
+    sashes.value = []
+  } else if (maximized) {
+    rects.value = { [maximized.id]: { x: 0, y: 0, w: width, h: height } }
+    sashes.value = []
+  } else {
+    const hidden = new Set(items.value.filter((item) => item.minimized).map((item) => item.id))
+    const out = {}
+    const list = []
+    computeRects(tree.value, { x: 0, y: 0, w: width, h: height }, {
+      out,
+      sashes: list,
+      sashSize: SASH_SIZE,
+      isHidden: (node) => node.kind === 'leaf' && hidden.has(node.id)
+    })
+    rects.value = out
+    sashes.value = list
+  }
+
+  checkMinSize()
+}
+
+const scheduleLayout = () => {
+  if (layoutQueued) return
+  layoutQueued = true
+  nextTick(() => {
+    layoutQueued = false
+    layout()
+  })
+}
+
+// 空间不足时从后加入的面板开始自动收进工具栏
+const checkMinSize = () => {
+  if (minCheckPending) return
+  const visible = items.value
+    .filter((item) => !item.minimized && !item.maximized && rects.value[item.id])
+    .sort((first, second) => second.order - first.order)
+  if (visible.length <= 1) return
+
+  const tooSmall = visible.find((item) => {
+    const rect = rects.value[item.id]
+    return rect.w < MIN_WIDTH - 1 || rect.h < MIN_HEIGHT - 1
+  })
+  if (!tooSmall) return
+
+  minCheckPending = true
+  tooSmall.autoMinimized = true
+  nextTick(() => {
+    minCheckPending = false
+    tooSmall.setMinIs(true)
+  })
+}
+
+const registerItem = (item) => {
+  items.value.push(item)
+  item.order = items.value.length - 1
+  activateItem(item.id)
+  tree.value = tree.value
+    ? insertLeafAuto(tree.value, item.id, columnsFor(items.value.length))
+    : createLeaf(item.id)
+  if (item.element) resizeObserver?.observe(item.element)
+  scheduleLayout()
+}
+
+const unregisterItem = (id) => {
+  const item = itemById(id)
+  if (item?.element) resizeObserver?.unobserve(item.element)
+  items.value = items.value.filter((candidate) => candidate.id !== id)
+  tree.value = removeLeaf(tree.value, id)
+  scheduleLayout()
+}
+
 const restoreItem = (id) => {
-  const item = items.value.find((candidate) => candidate.id === id)
+  const item = itemById(id)
   if (!item) return
   if (item.restore) item.restore()
   else item.minimized = false
   activateItem(id)
-  checkOverflow()
+  scheduleLayout()
 }
 
-const updateDockTarget = (sourceId, x, y) => {
-  dragState.sourceId = sourceId
-  const target = items.value.find((candidate) => {
-    if (candidate.id === sourceId || candidate.minimized || !candidate.element) return false
-    const rect = candidate.element.getBoundingClientRect()
-    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+const startDrag = (id) => {
+  dragState.sourceId = id
+  dragState.targetId = null
+  dragState.side = null
+}
+
+const updateDockTarget = (sourceId, clientX, clientY) => {
+  const el = content.value
+  if (!el) return
+  const bounds = el.getBoundingClientRect()
+  const x = clientX - bounds.left
+  const y = clientY - bounds.top
+
+  let target = null
+  Object.entries(rects.value).forEach(([id, rect]) => {
+    if (target || id === sourceId) return
+    if (x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h) {
+      target = [id, rect]
+    }
   })
 
   if (!target) {
@@ -121,73 +164,121 @@ const updateDockTarget = (sourceId, x, y) => {
     return
   }
 
-  const rect = target.element.getBoundingClientRect()
-  const relativeX = (x - rect.left) / rect.width
-  const relativeY = (y - rect.top) / rect.height
+  const [targetId, rect] = target
+  const relativeX = (x - rect.x) / rect.w
+  const relativeY = (y - rect.y) / rect.h
   const edges = [
     { side: 'left', distance: relativeX },
     { side: 'right', distance: 1 - relativeX },
     { side: 'top', distance: relativeY },
     { side: 'bottom', distance: 1 - relativeY }
-  ].sort((a, b) => a.distance - b.distance)
+  ].sort((first, second) => first.distance - second.distance)
 
-  dragState.targetId = target.id
-  dragState.side = edges[0].distance < 0.28 ? edges[0].side : 'center'
-}
-
-const moveItem = (sourceId, targetId, side) => {
-  const sourceIndex = items.value.findIndex((item) => item.id === sourceId)
-  const targetIndex = items.value.findIndex((item) => item.id === targetId)
-  if (sourceIndex < 0 || targetIndex < 0 || sourceId === targetId) return
-
-  const [source] = items.value.splice(sourceIndex, 1)
-  const nextTargetIndex = items.value.findIndex((item) => item.id === targetId)
-  const insertAfter = side === 'right' || side === 'bottom' || side === 'center'
-  items.value.splice(nextTargetIndex + (insertAfter ? 1 : 0), 0, source)
-  const shouldFullRow = side === 'top' || side === 'bottom'
-  source.setFullRow?.(shouldFullRow)
-  items.value.forEach((item, index) => { item.order = index })
-  checkOverflow()
+  dragState.targetId = targetId
+  dragState.side = edges[0].distance < 0.25 ? edges[0].side : 'center'
 }
 
 const finishDock = (sourceId) => {
-  if (dragState.sourceId === sourceId && dragState.targetId) {
-    moveItem(sourceId, dragState.targetId, dragState.side)
-  }
+  const targetId = dragState.targetId
+  const side = dragState.side
   dragState.sourceId = null
   dragState.targetId = null
   dragState.side = null
+  if (!targetId || !side || !tree.value) return
+
+  const maximized = items.value.find((item) => item.maximized)
+  if (maximized) maximized.maximized = false
+
+  tree.value = insertLeaf(tree.value, targetId, sourceId, side)
+  scheduleLayout()
 }
 
-const hasMinimizedItems = computed(() => items.value.some((item) => item.minimized))
+const startSashDrag = (event, sash) => {
+  if (event.button !== 0) return
+  event.preventDefault()
+  event.stopPropagation()
+
+  const node = sash.node
+  const first = sash.index
+  const second = sash.nextIndex
+  if (first < 0 || second < 0) return
+
+  const startSizes = [...node.sizes]
+  const total = startSizes.reduce((sum, value) => sum + value, 0) || 1
+  const span = sash.span
+  const startPos = sash.axis === 'x' ? event.clientX : event.clientY
+  const min = sash.axis === 'x' ? MIN_WIDTH : MIN_HEIGHT
+
+  const move = (moveEvent) => {
+    const delta = (sash.axis === 'x' ? moveEvent.clientX : moveEvent.clientY) - startPos
+    const firstSize = (startSizes[first] / total) * span + delta
+    const secondSize = (startSizes[second] / total) * span - delta
+    if (firstSize < min || secondSize < min) return
+    const sizes = [...startSizes]
+    sizes[first] = (firstSize / span) * total
+    sizes[second] = (secondSize / span) * total
+    node.sizes = sizes
+    layout()
+  }
+
+  const stop = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', stop)
+    window.removeEventListener('pointercancel', stop)
+    document.body.classList.remove('kbox-resizing')
+  }
+
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', stop)
+  window.addEventListener('pointercancel', stop)
+  document.body.classList.add('kbox-resizing')
+}
 
 provide(KBOX_CONTEXT, {
   items,
+  rects,
   dragState,
   registerItem,
   unregisterItem,
   activateItem,
   restoreItem,
-  checkOverflow,
+  relayout: scheduleLayout,
+  startDrag,
   updateDockTarget,
-  finishDock,
-  onItemMinimizeComplete
+  finishDock
 })
 
 onMounted(() => {
-  if (typeof ResizeObserver === 'undefined') return
-  resizeObserver = new ResizeObserver(checkOverflow)
-  resizeObserver.observe(content.value)
-  items.value.forEach((item) => resizeObserver.observe(item.element))
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => scheduleLayout())
+    resizeObserver.observe(content.value)
+  }
+  scheduleLayout()
 })
 
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  document.body.classList.remove('kbox-resizing')
+})
 </script>
 
 <template>
   <div class="kbox" :class="{ 'kbox--has-minimized': hasMinimizedItems }">
     <div ref="content" class="kbox__content">
       <slot />
+      <div
+        v-for="sash in sashes"
+        :key="sash.key"
+        class="kbox-sash"
+        :class="`kbox-sash--${sash.axis}`"
+        :style="{
+          left: `${sash.x}px`,
+          top: `${sash.y}px`,
+          width: `${sash.w}px`,
+          height: `${sash.h}px`
+        }"
+        @pointerdown="startSashDrag($event, sash)"
+      />
     </div>
     <ToolBar v-if="hasMinimizedItems" />
   </div>

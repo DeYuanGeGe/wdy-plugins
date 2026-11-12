@@ -1,6 +1,6 @@
 # KBox
 
-KBox is a Vue 3 split-panel workspace. Panels do not overlap: drag a title bar over another panel to dock it at an edge, or drop in the center to reorder it. Resize panels from their right and bottom dividers.
+KBox is a Vue 3 split-panel workspace built on a nested split tree, in the spirit of VS Code. Drag a panel title bar onto another panel's edge to split that side — left/right produce columns, top/bottom produce rows — or drop on the center to swap the two panels. Drag the divider between panels to resize them proportionally, and maximize a panel to fill the whole workspace.
 
 ## Install
 
@@ -44,37 +44,43 @@ import { KBox, KBoxItem } from '@wdy90/kbox'
 </style>
 ```
 
-`KBox` can also be installed globally with `app.use(KBoxPlugin)` using the default export. `KBoxItem` must be a descendant of `KBox`. The toolbar is built into `KBox`; minimized panels appear there and can be restored with a click. Hover or keyboard-focus a toolbar icon to show its themed tooltip. Provide an `icon` prop for text icons or an `#icon` slot for an icon component; the slot content is reused in both the panel header and toolbar. Panels flow without overlap, can be reordered by docking to a target panel, and can be resized from their edges. `size` is optional; numeric values are pixels and string values accept CSS sizes such as `"100%"`, `"40rem"`, or `"calc(100% - 32px)"`. Use `minIs` or `v-model:min-is` to control a panel's minimized state; panels that exceed the available layout area are automatically minimized into the toolbar.
+`KBox` can also be installed globally with `app.use(KBoxPlugin)` using the default export. `KBoxItem` must be a descendant of `KBox`. The toolbar is built into `KBox`; minimized panels appear there and can be restored with a click. Hover or keyboard-focus a toolbar icon to show its themed tooltip. Provide an `icon` prop for text icons or an `#icon` slot for an icon component; the slot content is reused in both the panel header and toolbar. Panels are positioned by a recursive split tree, so any row can become a column (and vice versa) by docking, dividers resize the two neighbours proportionally, and a minimized panel hands its space back to its siblings. Use `minIs` or `v-model:min-is` to control a panel's minimized state; panels that cannot reach the minimum size are automatically minimized into the toolbar. `size` is kept for API compatibility but no longer drives geometry — panel rectangles come from the split tree, so adjust them with dividers or docking instead.
 
-## Theming
+## Styling
 
-KBox colors are CSS custom properties. Override them on a `KBox` instance or any ancestor to theme one workspace without affecting others:
+KBox is a layout component, so it deliberately owns as little visual styling as possible: `KBox` and `KBoxItem` intentionally paint **no background**, letting the surface of your host container show through. Only the panel header, the panel text and its minimize/maximize buttons, and the toolbar icons carry color, and all of them are driven by CSS custom properties.
+
+Override the variables on a `KBox` instance or any ancestor to theme one workspace without affecting others:
 
 ```css
 .theme-dark {
-	--kbox-workspace-bg: #202b27;
-	--kbox-grid-color: #304039;
-	--kbox-surface-bg: #293631;
-	--kbox-border-color: #45584e;
 	--kbox-text-color: #edf4ef;
 	--kbox-header-bg: #303e37;
-	--kbox-divider-color: #45554d;
-	--kbox-accent-bg: #344e40;
-	--kbox-accent-color: #9ed5b5;
-	--kbox-muted-color: #b4c3ba;
-	--kbox-resize-color: #789483;
+	--kbox-button-color: #b4c3ba;
+	--kbox-button-hover-color: #ffffff;
 	--kbox-toolbar-bg: rgb(33 46 39 / 94%);
-	--kbox-toolbar-shadow: 0 8px 24px rgb(0 0 0 / 28%);
-	--kbox-toolbar-item-bg: #344e40;
-	--kbox-toolbar-item-hover-bg: #405a49;
-	--kbox-tooltip-bg: #edf4ef;
-	--kbox-tooltip-color: #202b27;
-	--kbox-tooltip-border: #789483;
-	--kbox-tooltip-shadow: 0 4px 12px rgb(0 0 0 / 28%);
+	--kbox-toolbar-icon-color: #9ed5b5;
+	--kbox-toolbar-icon-hover-bg: #405a49;
+	--kbox-toolbar-icon-active-bg: #9ed5b5;
+	--kbox-toolbar-icon-active-color: #202b27;
 }
 ```
 
-Available variables: `--kbox-workspace-bg`, `--kbox-grid-color`, `--kbox-surface-bg`, `--kbox-border-color`, `--kbox-text-color`, `--kbox-header-bg`, `--kbox-divider-color`, `--kbox-accent-bg`, `--kbox-accent-color`, `--kbox-muted-color`, `--kbox-hover-bg`, `--kbox-window-shadow`, `--kbox-resize-color`, `--kbox-toolbar-bg`, `--kbox-toolbar-shadow`, `--kbox-toolbar-item-bg`, `--kbox-toolbar-item-hover-bg`, `--kbox-tooltip-bg`, `--kbox-tooltip-color`, `--kbox-tooltip-border`, and `--kbox-tooltip-shadow`.
+Available variables:
+
+| Variable | Description | Default |
+| --- | --- | --- |
+| `--kbox-text-color` | Panel text color. Also the base color from which panel borders, dividers, header borders and the drag-drop highlight are derived with `color-mix()`. | `#1d302b` |
+| `--kbox-header-bg` | Panel header background. | `#eef3ef` |
+| `--kbox-button-color` | Minimize / maximize button icon color. | `#52635c` |
+| `--kbox-button-hover-color` | Minimize / maximize button icon color on hover. | `#1d302b` |
+| `--kbox-toolbar-bg` | Toolbar background (also used by its tooltip and active-icon ring). | `rgb(255 255 255 / 94%)` |
+| `--kbox-toolbar-icon-color` | Toolbar icon color in its idle and minimized state. | `#286347` |
+| `--kbox-toolbar-icon-hover-bg` | Toolbar icon background on hover. | `#d9e9df` |
+| `--kbox-toolbar-icon-active-bg` | Toolbar icon background when active. | `#286347` |
+| `--kbox-toolbar-icon-active-color` | Toolbar icon color when active. | `#fff` |
+
+Because borders, dividers and the drop highlight are mixed from `--kbox-text-color`, changing that single variable retints the whole component. If you need finer control, set `color` on a `.kbox` or `.kbox-item` scope — all derived lines follow `currentColor`.
 
 ## Development
 
