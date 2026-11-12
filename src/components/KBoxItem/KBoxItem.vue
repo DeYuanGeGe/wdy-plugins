@@ -26,7 +26,10 @@ const iconRenderer = slots.icon
 const element = ref(null)
 const size = reactive({ width: props.size?.width ?? 320, height: props.size?.height ?? 220 })
 const resizedWidth = ref(false)
-const resizedHeight = ref(false)
+const ignoreSizeProps = ref(false)
+const widthIsSet = computed(() =>
+  !ignoreSizeProps.value && (props.size?.width != null || resizedWidth.value)
+)
 const item = reactive({
   id: `kbox-item-${useId()}`,
   element: null,
@@ -39,12 +42,24 @@ const item = reactive({
   fullRow: false,
   zIndex: 1,
   autoMinimized: false,
+  heightLocked: props.size?.height != null,
+  layoutHeight: null,
   setMinIs: null,
-  restore: null
+  restore: null,
+  setFullRow: null,
+  setLayoutHeight: null,
+  getHeight: null
 })
 
 watch(() => props.title, (value) => { item.title = value })
 watch(() => props.icon, (value) => { item.icon = value })
+watch(() => props.size, (value) => {
+  ignoreSizeProps.value = false
+  if (value?.height != null && value.height !== size.height) {
+    size.height = value.height
+    item.heightLocked = true
+  }
+}, { deep: true })
 
 const setMinIs = (value, notify = true) => {
   if (item.minimized === value) return
@@ -60,6 +75,16 @@ const restore = () => {
 
 item.setMinIs = setMinIs
 item.restore = restore
+item.setFullRow = (value) => {
+  item.fullRow = value
+  ignoreSizeProps.value = !value
+  if (!value) resizedWidth.value = false
+}
+item.setLayoutHeight = (value) => {
+  if (item.layoutHeight === value) return
+  item.layoutHeight = value
+}
+item.getHeight = () => Number(size.height) || 0
 
 watch(() => props.minIs, (value) => {
   if (!value) item.autoMinimized = false
@@ -68,18 +93,15 @@ watch(() => props.minIs, (value) => {
 })
 
 const cssSize = (value) => typeof value === 'number' ? `${value}px` : value
-const itemStyle = computed(() => {
-  const widthIsSet = props.size?.width != null || resizedWidth.value
-  const heightIsSet = props.size?.height != null || resizedHeight.value
-
-  return {
-    order: item.order,
-    width: widthIsSet ? cssSize(size.width) : undefined,
-    height: heightIsSet ? cssSize(size.height) : undefined,
-    flex: item.fullRow ? '0 0 100%' : widthIsSet ? `0 0 ${cssSize(size.width)}` : '1 1 0',
-    zIndex: item.zIndex
-  }
-})
+const itemStyle = computed(() => ({
+  order: item.order,
+  width: widthIsSet.value ? cssSize(size.width) : undefined,
+  height: item.layoutHeight != null
+    ? cssSize(item.layoutHeight)
+    : item.heightLocked ? cssSize(size.height) : undefined,
+  flex: item.fullRow ? '0 0 100%' : widthIsSet.value ? `0 0 ${cssSize(size.width)}` : '1 1 0',
+  zIndex: item.zIndex
+}))
 
 const activate = () => context.activateItem(item.id)
 const minimize = () => setMinIs(true)
@@ -121,9 +143,10 @@ onMounted(() => {
           item.fullRow = false
         }
         if (event.edges.bottom) {
-          resizedHeight.value = true
-          size.height = event.rect.height
+          item.heightLocked = true
+          size.height = Math.max(160, event.rect.height)
         }
+        context.checkOverflow()
       }
     }
   })

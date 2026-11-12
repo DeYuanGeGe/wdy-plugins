@@ -13,6 +13,38 @@ let overflowCheckQueued = false
 let minimizeInProgress = false
 const dragState = reactive({ sourceId: null, targetId: null, side: null })
 
+// 按行的实际位置分组并统一分配行高：手动调过高度的行保持该高度，
+// 其余行均分剩余空间。同一行内面板等高，避免调整高度后出现缝隙。
+const applyRowHeights = (bounds) => {
+  const rows = []
+  items.value.forEach((item) => {
+    if (item.minimized || !item.element) return
+    const rect = item.element.getBoundingClientRect()
+    const row = rows.find((candidate) => Math.abs(candidate.top - rect.top) < 2)
+    if (row) row.items.push(item)
+    else rows.push({ top: rect.top, items: [item] })
+  })
+  if (!rows.length) return
+
+  const isLocked = (row) => row.items.some((item) => item.heightLocked)
+  const lockedHeight = (row) => Math.max(
+    0,
+    ...row.items.map((item) => (item.heightLocked ? Number(item.getHeight?.() ?? 0) : 0))
+  )
+
+  const lockedTotal = rows.reduce((sum, row) => sum + (isLocked(row) ? lockedHeight(row) : 0), 0)
+  const flexibleRows = rows.filter((row) => !isLocked(row))
+  const flexibleHeight = flexibleRows.length
+    ? Math.max(160, (bounds.height - lockedTotal) / flexibleRows.length)
+    : 0
+
+  rows.forEach((row) => {
+    const height = isLocked(row) ? lockedHeight(row) : flexibleHeight
+    if (height <= 0) return
+    row.items.forEach((item) => item.setLayoutHeight?.(Math.floor(height)))
+  })
+}
+
 const checkOverflow = () => {
   if (overflowCheckQueued || minimizeInProgress) return
   overflowCheckQueued = true
@@ -21,6 +53,8 @@ const checkOverflow = () => {
     overflowCheckQueued = false
     const bounds = content.value?.getBoundingClientRect()
     if (!bounds) return
+
+    applyRowHeights(bounds)
 
     const overflowingItem = items.value.find((item) => {
       if (item.minimized || item.maximized || !item.element) return false
@@ -110,7 +144,8 @@ const moveItem = (sourceId, targetId, side) => {
   const nextTargetIndex = items.value.findIndex((item) => item.id === targetId)
   const insertAfter = side === 'right' || side === 'bottom' || side === 'center'
   items.value.splice(nextTargetIndex + (insertAfter ? 1 : 0), 0, source)
-  source.fullRow = side === 'top' || side === 'bottom'
+  const shouldFullRow = side === 'top' || side === 'bottom'
+  source.setFullRow?.(shouldFullRow)
   items.value.forEach((item, index) => { item.order = index })
   checkOverflow()
 }
