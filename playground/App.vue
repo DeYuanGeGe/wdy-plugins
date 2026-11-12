@@ -24,6 +24,7 @@ const DEFAULT_LAYOUT = {
     { name: 'quick-3' },
     {
       axis: 'x',
+      sizes:[1,.5,.5],
       children: [{ name: 'quick-4' }, { name: 'activity' }, { name: 'overview' }]
     }
   ]
@@ -62,7 +63,7 @@ const saveLayout = (next) => {
     </header>
 
     <KBox class="workspace" :layout="layout" @layout-change="saveLayout">
-      <KBoxItem name="overview" title="项目概览" icon="01">
+      <KBoxItem name="overview" title="项目概览-1" icon="01">
         <template #icon>
           <span class="demo-item-icon">P</span>
         </template>
@@ -77,7 +78,7 @@ const saveLayout = (next) => {
         </div>
       </KBoxItem>
 
-      <KBoxItem name="activity" title="最近活动" icon="02">
+      <KBoxItem name="activity" title="最近活动-2" icon="02">
         <ul class="activity-list">
           <li><span class="activity-dot activity-dot--green" /> ToolBar 状态同步 <time>刚刚</time></li>
           <li><span class="activity-dot activity-dot--amber" /> KBoxItem 交互完成 <time>2 分钟前</time></li>
@@ -85,13 +86,13 @@ const saveLayout = (next) => {
         </ul>
       </KBoxItem>
 
-      <KBoxItem name="quick-3" title="快捷操作" icon="03">
+      <KBoxItem name="quick-3" title="快捷操作-3" icon="03">
         <div class="quick-actions">
           <button type="button">新建面板</button>
           <button type="button">打开设置</button>
         </div>
       </KBoxItem>
-      <KBoxItem name="quick-4" title="快捷操作" icon="04">
+      <KBoxItem name="quick-4" title="快捷操作-4" icon="04">
         <div class="quick-actions">
           <button type="button">新建面板</button>
           <button type="button">打开设置</button>

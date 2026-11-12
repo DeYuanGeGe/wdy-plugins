@@ -47,6 +47,8 @@ const setMinIs = (value, notify = true) => {
   else item.pinned = false
   if (notify) emit('update:minIs', value)
   context.relayout()
+  // 让 KBox 把最新的 minimized 状态发出去，供外部持久化
+  if (typeof context.notifyLayoutChange === 'function') context.notifyLayoutChange()
 }
 
 const restore = () => {

@@ -57,12 +57,20 @@ const columnsFor = (count) => {
   return Math.max(1, Math.min(Math.ceil(Math.sqrt(count)), byWidth, count))
 }
 
-// 首次建树：优先采用 layout 声明的分割树，未被声明的面板再自动落位
+// 首次建树：优先采用 layout 声明的分割树，未被声明的面板再自动落位；
+// 同时根据 layout 里的 minimized: true 还原 item 的最小化状态。
 const createInitialTree = () => {
   const idsByKey = {}
   items.value.forEach((item) => {
     if (item.name) idsByKey[item.name] = item.id
     idsByKey[item.id] = item.id
+  })
+
+  const minimizedKeys = props.layout ? collectMinimized(props.layout) : new Set()
+  items.value.forEach((item) => {
+    const shouldHide = (item.name && minimizedKeys.has(item.name)) || minimizedKeys.has(item.id)
+    if (shouldHide) item.setMinIs(true, false)
+    else item.setMinIs(false, false)
   })
 
   const declared = props.layout ? specToTree(props.layout, idsByKey) : null
@@ -76,13 +84,29 @@ const createInitialTree = () => {
   ), declared)
 }
 
-// 导出当前分割树：结构、轴与权重都和 layout 属性一致，可直接回填实现持久化
+// 递归从 layout 声明中抽出最小化的 name / id 集合，用于恢复时灌回 item.minIs
+const collectMinimized = (node, out = new Set()) => {
+  if (!node) return out
+  if (!node.axis) {
+    if (node.minimized) {
+      if (node.name) out.add(node.name)
+      if (node.id) out.add(node.id)
+    }
+    return out
+  }
+  ;(node.children || []).forEach((child) => collectMinimized(child, out))
+  return out
+}
+
+// 导出当前分割树：结构、轴与权重都和 layout 属性一致，可直接回填实现持久化；
+// 最小化的面板会在叶子节点上附带 minimized: true，恢复时 KBox 会还原。
 const getLayout = () => {
   const nameById = {}
+  const isMinimized = (id) => !!itemById(id)?.minimized
   items.value.forEach((item) => {
     if (item.name) nameById[item.id] = item.name
   })
-  return treeToSpec(tree.value, nameById)
+  return treeToSpec(tree.value, nameById, isMinimized)
 }
 
 const layout = () => {
@@ -213,6 +237,7 @@ const restoreItem = (id) => {
   layout()
   ensureMinSize(id)
   scheduleLayout()
+  emit('layout-change', getLayout())
 }
 
 const startDrag = (id) => {
@@ -325,7 +350,8 @@ provide(KBOX_CONTEXT, {
   relayout: scheduleLayout,
   startDrag,
   updateDockTarget,
-  finishDock
+  finishDock,
+  notifyLayoutChange: () => emit('layout-change', getLayout()),
 })
 
 defineExpose({ getLayout })

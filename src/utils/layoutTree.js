@@ -209,17 +209,23 @@ export const specToTree = (spec, idsByName) => {
     : createSplit(spec.axis === 'y' ? 'y' : 'x', children, sizes)
 }
 
-/** 把当前分割树导出成 layout 属性可用的声明结构，用于保存/恢复布局。 */
-export const treeToSpec = (node, nameById) => {
+/** 把当前分割树导出成 layout 属性可用的声明结构，用于保存/恢复布局。
+ *  isMinimized 是可选回调，签名 (leafId) => boolean；为 true 的叶子会在导出的 spec 上
+ *  追加 minimized: true，恢复时 KBox 会据此还原最小化状态。
+ */
+export const treeToSpec = (node, nameById, isMinimized) => {
   if (!node) return null
   if (isLeaf(node)) {
     const name = nameById?.[node.id]
-    return name ? { name } : { id: node.id }
+    const minimized = !!isMinimized?.(node.id)
+    const leaf = name ? { name } : { id: node.id }
+    if (minimized) leaf.minimized = true
+    return leaf
   }
   return {
     axis: node.axis,
     sizes: [...node.sizes],
-    children: node.children.map((child) => treeToSpec(child, nameById)).filter(Boolean)
+    children: node.children.map((child) => treeToSpec(child, nameById, isMinimized)).filter(Boolean)
   }
 }
 
