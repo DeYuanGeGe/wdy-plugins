@@ -5,6 +5,7 @@ import { KBOX_CONTEXT } from '../../utils/kboxContext.js'
 defineOptions({ name: 'KBoxItem' })
 
 const props = defineProps({
+  name: { type: String, default: '' },
   title: { type: String, default: 'Untitled window' },
   icon: { type: String, default: '' },
   minIs: { type: Boolean, default: false },
@@ -26,12 +27,14 @@ const item = reactive({
   id: `kbox-item-${useId()}`,
   element: null,
   order: 0,
+  name: props.name,
   title: props.title,
   icon: props.icon,
   iconRenderer,
   minimized: props.minIs,
   maximized: false,
   autoMinimized: false,
+  pinned: false,
   zIndex: 1,
   setMinIs: null,
   restore: null
@@ -41,12 +44,15 @@ const setMinIs = (value, notify = true) => {
   if (item.minimized === value) return
   item.minimized = value
   if (!value) item.autoMinimized = false
+  else item.pinned = false
   if (notify) emit('update:minIs', value)
   context.relayout()
 }
 
 const restore = () => {
   item.autoMinimized = false
+  // 用户显式还原：不再参与自动最小化，先保证能显示出来
+  item.pinned = true
   setMinIs(false)
 }
 

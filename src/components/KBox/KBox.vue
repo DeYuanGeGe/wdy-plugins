@@ -2,9 +2,27 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef } from 'vue'
 import ToolBar from '../ToolBar/index.js'
 import { KBOX_CONTEXT } from '../../utils/kboxContext.js'
-import { buildGrid, computeRects, createLeaf, insertLeaf, insertLeafAuto, removeLeaf } from '../../utils/layoutTree.js'
+import {
+  buildGrid,
+  collectIds,
+  computeRects,
+  createLeaf,
+  findPath,
+  insertLeaf,
+  insertLeafAuto,
+  nodeAt,
+  removeLeaf,
+  specToTree,
+  treeToSpec
+} from '../../utils/layoutTree.js'
 
 defineOptions({ name: 'KBox' })
+
+const props = defineProps({
+  layout: { type: Object, default: undefined }
+})
+
+const emit = defineEmits(['layout-change'])
 
 const MIN_WIDTH = 240
 const MIN_HEIGHT = 160
@@ -39,6 +57,34 @@ const columnsFor = (count) => {
   return Math.max(1, Math.min(Math.ceil(Math.sqrt(count)), byWidth, count))
 }
 
+// 首次建树：优先采用 layout 声明的分割树，未被声明的面板再自动落位
+const createInitialTree = () => {
+  const idsByKey = {}
+  items.value.forEach((item) => {
+    if (item.name) idsByKey[item.name] = item.id
+    idsByKey[item.id] = item.id
+  })
+
+  const declared = props.layout ? specToTree(props.layout, idsByKey) : null
+  if (!declared) {
+    return buildGrid(items.value.map((item) => item.id), columnsFor(items.value.length))
+  }
+
+  const placed = new Set(collectIds(declared))
+  return items.value.reduce((tree, item) => (
+    placed.has(item.id) ? tree : insertLeafAuto(tree, item.id, columnsFor(items.value.length))
+  ), declared)
+}
+
+// 导出当前分割树：结构、轴与权重都和 layout 属性一致，可直接回填实现持久化
+const getLayout = () => {
+  const nameById = {}
+  items.value.forEach((item) => {
+    if (item.name) nameById[item.id] = item.name
+  })
+  return treeToSpec(tree.value, nameById)
+}
+
 const layout = () => {
   const el = content.value
   if (!el) return
@@ -51,7 +97,7 @@ const layout = () => {
   // 首次拿到真实尺寸后按容器宽高规范化网格
   if (!gridReady && items.value.length) {
     gridReady = true
-    tree.value = buildGrid(items.value.map((item) => item.id), columnsFor(items.value.length))
+    tree.value = createInitialTree()
   }
 
   const maximized = items.value.find((item) => item.maximized && !item.minimized)
@@ -91,7 +137,7 @@ const scheduleLayout = () => {
 const checkMinSize = () => {
   if (minCheckPending) return
   const visible = items.value
-    .filter((item) => !item.minimized && !item.maximized && rects.value[item.id])
+    .filter((item) => !item.minimized && !item.maximized && !item.pinned && rects.value[item.id])
     .sort((first, second) => second.order - first.order)
   if (visible.length <= 1) return
 
@@ -126,6 +172,36 @@ const unregisterItem = (id) => {
   items.value = items.value.filter((candidate) => candidate.id !== id)
   tree.value = removeLeaf(tree.value, id)
   scheduleLayout()
+  emit('layout-change', getLayout())
+}
+
+// 显式还原时若分到的尺寸不足最小值，就从同级按比例借空间；
+// 否则它会在下一轮 checkMinSize 里被立刻重新最小化，表现为"点了没反应"。
+const ensureMinSize = (id) => {
+  const rect = rects.value[id]
+  const path = findPath(tree.value, id)
+  if (!rect || !path) return
+
+  for (let level = path.length; level > 0; level -= 1) {
+    const parent = nodeAt(tree.value, path.slice(0, level - 1))
+    if (!parent || parent.kind !== 'split') continue
+
+    const index = path[level - 1]
+    const current = parent.axis === 'x' ? rect.w : rect.h
+    const min = parent.axis === 'x' ? MIN_WIDTH : MIN_HEIGHT
+    if (current >= min) continue
+
+    const weight = parent.sizes[index] || 0
+    const total = parent.sizes.reduce((sum, value) => sum + value, 0) || 1
+    const span = weight ? (current * total) / weight : 0
+    const target = span ? Math.min(total, (min / span) * total) : weight
+    const others = total - weight
+    if (!span || others <= 0 || target <= weight) continue
+
+    const scale = Math.max(0, (others - (target - weight)) / others)
+    parent.sizes = parent.sizes.map((value, at) => (at === index ? target : value * scale))
+    return
+  }
 }
 
 const restoreItem = (id) => {
@@ -134,6 +210,8 @@ const restoreItem = (id) => {
   if (item.restore) item.restore()
   else item.minimized = false
   activateItem(id)
+  layout()
+  ensureMinSize(id)
   scheduleLayout()
 }
 
@@ -191,6 +269,7 @@ const finishDock = (sourceId) => {
 
   tree.value = insertLeaf(tree.value, targetId, sourceId, side)
   scheduleLayout()
+  emit('layout-change', getLayout())
 }
 
 const startSashDrag = (event, sash) => {
@@ -226,6 +305,7 @@ const startSashDrag = (event, sash) => {
     window.removeEventListener('pointerup', stop)
     window.removeEventListener('pointercancel', stop)
     document.body.classList.remove('kbox-resizing')
+    emit('layout-change', getLayout())
   }
 
   window.addEventListener('pointermove', move)
@@ -247,6 +327,8 @@ provide(KBOX_CONTEXT, {
   updateDockTarget,
   finishDock
 })
+
+defineExpose({ getLayout })
 
 onMounted(() => {
   if (typeof ResizeObserver !== 'undefined') {

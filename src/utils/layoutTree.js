@@ -31,7 +31,7 @@ export const findPath = (node, id, path = []) => {
   return null
 }
 
-const nodeAt = (node, path) => path.reduce((current, index) => current?.children?.[index], node)
+export const nodeAt = (node, path) => path.reduce((current, index) => current?.children?.[index], node)
 
 const replaceNode = (node, path, replacement) => {
   if (!path.length) return replacement
@@ -156,6 +156,7 @@ export const insertLeafAuto = (root, id, columns = 2) => {
 /** 按给定列数一次性生成网格树，用于首次拿到容器尺寸后的规范化布局。 */
 export const buildGrid = (ids, columns = 2) => {
   if (!ids.length) return null
+
   const cols = Math.max(1, columns)
   if (ids.length === 1 || cols === 1) {
     return ids.reduce((tree, id) => (
@@ -163,16 +164,63 @@ export const buildGrid = (ids, columns = 2) => {
     ), null)
   }
 
-  const rows = []
+  const rowNodes = []
   for (let index = 0; index < ids.length; index += cols) {
-    rows.push(ids.slice(index, index + cols))
-  }
-  const rowNodes = rows.map((row) => (
-    row.length === 1
+    const row = ids.slice(index, index + cols)
+    rowNodes.push(row.length === 1
       ? createLeaf(row[0])
-      : createSplit('x', row.map((id) => createLeaf(id)), row.map(() => 1))
-  ))
+      : createSplit('x', row.map((id) => createLeaf(id)), row.map(() => 1)))
+  }
   return rowNodes.length === 1 ? rowNodes[0] : createSplit('y', rowNodes, rowNodes.map(() => 1))
+}
+
+/** 收集树中所有叶子 id，用于校验声明式布局是否覆盖了全部面板。 */
+export const collectIds = (node) => {
+  if (!node) return []
+  if (isLeaf(node)) return [node.id]
+  return node.children.reduce((ids, child) => ids.concat(collectIds(child)), [])
+}
+
+/**
+ * 把声明式布局描述转成分割树。
+ * 分支节点写 { axis, children, sizes? }，叶子节点写 { name }；
+ * 名字找不到对应面板、或分支下没有有效叶子时该节点被忽略。
+ */
+export const specToTree = (spec, idsByName) => {
+  if (!spec) return null
+
+  if (!spec.axis) {
+    const id = idsByName?.[spec.name]
+    return id ? createLeaf(id) : null
+  }
+
+  const children = []
+  const sizes = []
+  const source = spec.children || []
+  source.forEach((child, index) => {
+    const built = specToTree(child, idsByName)
+    if (!built) return
+    children.push(built)
+    sizes.push(spec.sizes?.[index] ?? 1)
+  })
+  if (!children.length) return null
+  return children.length === 1
+    ? children[0]
+    : createSplit(spec.axis === 'y' ? 'y' : 'x', children, sizes)
+}
+
+/** 把当前分割树导出成 layout 属性可用的声明结构，用于保存/恢复布局。 */
+export const treeToSpec = (node, nameById) => {
+  if (!node) return null
+  if (isLeaf(node)) {
+    const name = nameById?.[node.id]
+    return name ? { name } : { id: node.id }
+  }
+  return {
+    axis: node.axis,
+    sizes: [...node.sizes],
+    children: node.children.map((child) => treeToSpec(child, nameById)).filter(Boolean)
+  }
 }
 
 /**
