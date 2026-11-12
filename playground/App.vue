@@ -1,20 +1,32 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { KBox, KBoxItem } from '../src/index.js'
 
-const isNight = ref(false)
+const THEMES = [
+  { key: 'light', label: '浅色' },
+  { key: 'night', label: '森林暗色' },
+  { key: 'ep-dark', label: 'Element Plus 暗色' },
+]
+
+const themeIndex = ref(0)
+const theme = computed(() => THEMES[themeIndex.value].key)
+const nextLabel = computed(() => THEMES[(themeIndex.value + 1) % THEMES.length].label)
+
+const cycleTheme = () => {
+  themeIndex.value = (themeIndex.value + 1) % THEMES.length
+}
 </script>
 
 <template>
-  <main class="playground" :class="{ 'playground--night': !isNight }">
+  <main class="playground" :class="`playground--${theme}`">
     <header class="playground__header">
       <div class="brand-mark">K</div>
       <div>
         <p class="eyebrow">LAYOUT WORKSPACE</p>
         <h1>KBox</h1>
       </div>
-      <button class="theme-toggle" type="button" @click="isNight = !isNight">
-        {{ isNight ? '浅色主题' : '深色主题' }}
+      <button class="theme-toggle" type="button" @click="cycleTheme">
+        {{ nextLabel }}
       </button>
       <span class="playground__hint">拖动标题栏排列窗口</span>
     </header>
@@ -35,7 +47,7 @@ const isNight = ref(false)
         </div>
       </KBoxItem>
 
-      <KBoxItem title="最近活动" icon="02">
+      <KBoxItem title="最近活动" icon="02" :min-is="true">
         <ul class="activity-list">
           <li><span class="activity-dot activity-dot--green" /> ToolBar 状态同步 <time>刚刚</time></li>
           <li><span class="activity-dot activity-dot--amber" /> KBoxItem 交互完成 <time>2 分钟前</time></li>

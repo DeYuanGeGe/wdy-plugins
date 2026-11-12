@@ -24,9 +24,7 @@ import { KBox, KBoxItem } from '@wdy90/kbox'
 <template>
 	<div class="workspace">
 		<KBox>
-			<KBoxItem
-				title="Project"
-			>
+			<KBoxItem title="Project" >
 				<template #icon>
 					<MyIcon />
 				</template>

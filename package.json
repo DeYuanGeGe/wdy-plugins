@@ -1,6 +1,7 @@
 {
   "name": "@wdy90/kbox",
-  "version": "0.0.3",
+  "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/kbox.cjs",
   "module": "./dist/kbox.es.js",
@@ -18,7 +19,8 @@
   },
   "files": [
     "dist",
-    "index.d.ts"
+    "index.d.ts",
+    "LICENSE"
   ],
   "sideEffects": [
     "**/*.css"
