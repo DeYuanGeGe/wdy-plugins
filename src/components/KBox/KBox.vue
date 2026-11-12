@@ -388,6 +388,6 @@ onBeforeUnmount(() => {
         @pointerdown="startSashDrag($event, sash)"
       />
     </div>
-    <ToolBar v-if="hasMinimizedItems" />
+    <ToolBar />
   </div>
 </template>
