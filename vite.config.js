@@ -1,35 +1,33 @@
+import { fileURLToPath, URL } from 'node:url'
+
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { resolve } from 'path'
+import vueRouter from 'vue-router/vite'
+import vueDevTools from 'vite-plugin-vue-devtools'
 
-const dir = import.meta.dirname
+import AutoImport from 'unplugin-auto-import/vite'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
-export default defineConfig(({ command }) => ({
-  // 开发时以 playground 为根目录，构建时沿用项目根目录
-  root: 'playground',
-  publicDir: command === 'serve' ? resolve(dir, 'public') : false,
-  plugins: [vue()],
-  build: {
-    outDir: resolve(dir, 'dist'),
-    emptyOutDir: true,
-    lib: {
-      entry: resolve(dir, 'src/index.js'),
-      name: 'KBox',
-      cssFileName: 'style',
-      fileName: (format) => `kbox.${format === 'es' ? 'es.js' : format === 'cjs' ? 'cjs' : 'umd.js'}`,
-      formats: ['es', 'cjs', 'umd']
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [
+    vue(),
+    vueRouter({
+      routesFolder: 'src/examples',
+    }),
+    vueDevTools(),
+    AutoImport({
+      resolvers: [ElementPlusResolver()],
+    }),
+    Components({
+      resolvers: [ElementPlusResolver()],
+    }),
+  ],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // '@wdy90/kbox': fileURLToPath(new URL('./packages/Kbox/src/index.js', import.meta.url)),
     },
-    rollupOptions: {
-      external: ['vue'],
-      output: {
-        exports: 'named',
-        globals: {
-          vue: 'Vue'
-        }
-      }
-    }
   },
-  server:{
-    host:true
-  }
-}))
+})

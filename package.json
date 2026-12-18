@@ -1,42 +1,29 @@
 {
-  "name": "@wdy90/kbox",
-  "version": "0.1.2",
-  "license": "MIT",
+  "name": "wdy-plugins",
+  "version": "0.0.0",
+  "private": true,
   "type": "module",
-  "main": "./dist/kbox.cjs",
-  "module": "./dist/kbox.es.js",
-  "types": "./index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./index.d.ts",
-      "import": "./dist/kbox.es.js",
-      "require": "./dist/kbox.cjs"
-    },
-    "./style.css": "./dist/style.css"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "files": [
-    "dist",
-    "index.d.ts",
-    "LICENSE"
-  ],
-  "sideEffects": [
-    "**/*.css"
-  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "prepack": "npm run build"
+    "preview": "vite preview"
   },
-  "peerDependencies": {
-    "vue": "^3.5.0"
+  "dependencies": {
+    "@wdy90/kbox": "workspace:*",
+    "@wdy90/kcropper": "workspace:*",
+    "element-plus": "^2.14.10",
+    "oxfmt": "^0.83.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.5"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.10",
-    "vite": "^8.3.6",
-    "vue": "^3.5.44"
+    "@vitejs/plugin-vue": "^6.1.1",
+    "unplugin-auto-import": "^21.1.0",
+    "unplugin-vue-components": "^32.1.0",
+    "vite": "^8.4.2",
+    "vite-plugin-vue-devtools": "^8.2.1"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
   }
 }

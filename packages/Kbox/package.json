@@ -1,0 +1,42 @@
+{
+  "name": "@wdy90/kbox",
+  "version": "0.1.4",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/kbox.cjs",
+  "module": "./dist/kbox.es.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/kbox.es.js",
+      "require": "./dist/kbox.cjs"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "index.d.ts",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.10",
+    "vite": "^8.3.6",
+    "vue": "^3.5.44"
+  }
+}

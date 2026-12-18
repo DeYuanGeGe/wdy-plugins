@@ -1,0 +1,18 @@
+html,
+body {
+    padding: 0;
+    margin: 0;
+}
+
+#app,
+.common-layout {
+    height: 100vh;
+}
+
+.content-container {
+    flex: 1;
+}
+
+.el-container {
+    flex: 1;
+}

@@ -1,6 +1,8 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { KBox, KBoxItem } from '../src/index.js'
+import './style.css'
+import "@wdy90/kbox/style.css";
+import { computed, ref, watch } from 'vue';
+import { KBox, KBoxItem } from '@wdy90/kbox'
 
 const THEMES = [
   { key: 'ep-dark', label: 'Element Plus 暗色' },
@@ -42,10 +44,10 @@ const readLayout = () => {
 
 const layout = ref(readLayout())
 
-// 拖拽/调整分割条后写回本地，下次打开按保存的布局还原
-const saveLayout = (next) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-}
+// 深度监听布局变化，存回 localStorage
+watch(layout, (next) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(next ?? ''))
+}, { deep: true })
 </script>
 
 <template>
@@ -62,7 +64,7 @@ const saveLayout = (next) => {
       <span class="playground__hint">拖动标题栏排列窗口</span>
     </header>
 
-    <KBox class="workspace" :layout="layout" @layout-change="saveLayout">
+    <KBox class="workspace" v-model:layout="layout">
       <KBoxItem name="overview" title="项目概览-1" icon="01">
         <template #icon>
           <span class="demo-item-icon">P</span>
@@ -92,6 +94,7 @@ const saveLayout = (next) => {
           <button type="button">打开设置</button>
         </div>
       </KBoxItem>
+
       <KBoxItem name="quick-4" title="快捷操作-4" icon="04">
         <div class="quick-actions">
           <button type="button">新建面板</button>

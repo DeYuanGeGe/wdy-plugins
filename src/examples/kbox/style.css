@@ -5,13 +5,10 @@
   -webkit-font-smoothing: antialiased;
 }
 
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
+* {
+  box-sizing: border-box;
 }
+
 
 .playground {
   --demo-surface: #fff;
@@ -20,8 +17,8 @@ body {
   --demo-muted: #718078;
   --demo-hover: #e8eee9;
   display: flex;
+  height: 100%;
   flex-direction: column;
-  min-height: 100vh;
   padding: 0 28px 28px;
 }
 
@@ -74,7 +71,9 @@ h1 {
   cursor: pointer;
 }
 
-.theme-toggle:hover { background: #edf5ef; }
+.theme-toggle:hover {
+  background: #edf5ef;
+}
 
 .workspace {
   flex: 1;
@@ -147,7 +146,9 @@ h1 {
   font-weight: 400;
 }
 
-.overview p { margin: 4px 0 22px; }
+.overview p {
+  margin: 4px 0 22px;
+}
 
 .overview__meter {
   height: 7px;
@@ -170,7 +171,9 @@ h1 {
   margin-top: 8px;
 }
 
-.overview b { color: var(--demo-accent); }
+.overview b {
+  color: var(--demo-accent);
+}
 
 .activity-list {
   display: grid;
@@ -181,14 +184,41 @@ h1 {
   font-size: 12px;
 }
 
-.activity-list li { display: flex; align-items: center; gap: 8px; }
-.activity-list time { margin-left: auto; color: var(--demo-muted); font-size: 10px; }
-.activity-dot { width: 8px; height: 8px; border-radius: 50%; }
-.activity-dot--green { background: #55a477; }
-.activity-dot--amber { background: #d3a33c; }
-.activity-dot--coral { background: #d77965; }
+.activity-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-.quick-actions { display: flex; gap: 8px; }
+.activity-list time {
+  margin-left: auto;
+  color: var(--demo-muted);
+  font-size: 10px;
+}
+
+.activity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.activity-dot--green {
+  background: #55a477;
+}
+
+.activity-dot--amber {
+  background: #d3a33c;
+}
+
+.activity-dot--coral {
+  background: #d77965;
+}
+
+.quick-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .quick-actions button {
   min-height: 34px;
   padding: 0 10px;
@@ -201,11 +231,25 @@ h1 {
   cursor: pointer;
 }
 
-.quick-actions button:hover { background: var(--demo-hover); }
+.quick-actions button:hover {
+  background: var(--demo-hover);
+}
 
 @media (max-width: 600px) {
-  .playground { padding: 0 12px 12px; }
-  .playground__header { flex-basis: 68px; }
-  .playground__hint { max-width: 120px; text-align: right; }
-  .workspace { min-height: 560px; }
+  .playground {
+    padding: 0 12px 12px;
+  }
+
+  .playground__header {
+    flex-basis: 68px;
+  }
+
+  .playground__hint {
+    max-width: 120px;
+    text-align: right;
+  }
+
+  .workspace {
+    min-height: 560px;
+  }
 }

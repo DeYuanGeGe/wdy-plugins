@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import ToolBar from '../ToolBar/index.js'
 import { KBOX_CONTEXT } from '../../utils/kboxContext.js'
 import {
@@ -18,11 +18,54 @@ import {
 
 defineOptions({ name: 'KBox' })
 
-const props = defineProps({
-  layout: { type: Object, default: undefined }
-})
+// 同时支持 v-model:layout 和 :layout 两种方式；内部写回走 layout.value = newSpec
+const layout = defineModel('layout', { type: Object, default: undefined })
 
-const emit = defineEmits(['layout-change'])
+
+// 自引用保护：我们自己 emit 的 layout 变更不触发重建，避免无限循环
+let selfEmitGuard = false
+const watchLayout = () => {
+  watch(
+    () => layout.value,
+    () => {
+      if (selfEmitGuard) return
+      if (!gridReady) return
+
+      // 先把所有已挂载面板还原为可见，再按新 layout 的 minimized 重新灌
+      items.value.forEach((item) => item.setMinIs(false, false))
+
+      const idsByKey = {}
+      items.value.forEach((item) => {
+        if (item.name) idsByKey[item.name] = item.id
+        idsByKey[item.id] = item.id
+      })
+
+      const minimizedKeys = layout.value ? collectMinimized(layout.value) : new Set()
+      items.value.forEach((item) => {
+        const shouldHide = (item.name && minimizedKeys.has(item.name)) || minimizedKeys.has(item.id)
+        if (shouldHide) item.setMinIs(true, false)
+      })
+
+      const declared = layout.value ? specToTree(layout.value, idsByKey) : null
+      const columns = columnsFor(items.value.length)
+      let nextTree = declared
+        ? items.value.reduce((tree, item) => (
+            new Set(collectIds(tree)).has(item.id)
+              ? tree
+              : insertLeafAuto(tree, item.id, columns)
+          ), declared)
+        : buildGrid(items.value.map((item) => item.id), columns)
+
+      tree.value = nextTree
+      computeLayout()
+      selfEmitGuard = true
+      const spec = getLayout()
+      layout.value = spec
+      nextTick(() => (selfEmitGuard = false))
+    },
+    { deep: true }
+  )
+}
 
 const MIN_WIDTH = 240
 const MIN_HEIGHT = 160
@@ -66,14 +109,14 @@ const createInitialTree = () => {
     idsByKey[item.id] = item.id
   })
 
-  const minimizedKeys = props.layout ? collectMinimized(props.layout) : new Set()
+  const minimizedKeys = layout.value ? collectMinimized(layout.value) : new Set()
   items.value.forEach((item) => {
     const shouldHide = (item.name && minimizedKeys.has(item.name)) || minimizedKeys.has(item.id)
     if (shouldHide) item.setMinIs(true, false)
     else item.setMinIs(false, false)
   })
 
-  const declared = props.layout ? specToTree(props.layout, idsByKey) : null
+  const declared = layout.value ? specToTree(layout.value, idsByKey) : null
   if (!declared) {
     return buildGrid(items.value.map((item) => item.id), columnsFor(items.value.length))
   }
@@ -109,7 +152,7 @@ const getLayout = () => {
   return treeToSpec(tree.value, nameById, isMinimized)
 }
 
-const layout = () => {
+const computeLayout = () => {
   const el = content.value
   if (!el) return
   const width = el.clientWidth
@@ -153,7 +196,7 @@ const scheduleLayout = () => {
   layoutQueued = true
   nextTick(() => {
     layoutQueued = false
-    layout()
+    computeLayout()
   })
 }
 
@@ -196,7 +239,10 @@ const unregisterItem = (id) => {
   items.value = items.value.filter((candidate) => candidate.id !== id)
   tree.value = removeLeaf(tree.value, id)
   scheduleLayout()
-  emit('layout-change', getLayout())
+  selfEmitGuard = true
+  const spec = getLayout()
+  layout.value = spec
+  nextTick(() => (selfEmitGuard = false))
 }
 
 // 显式还原时若分到的尺寸不足最小值，就从同级按比例借空间；
@@ -234,10 +280,13 @@ const restoreItem = (id) => {
   if (item.restore) item.restore()
   else item.minimized = false
   activateItem(id)
-  layout()
+  computeLayout()
   ensureMinSize(id)
   scheduleLayout()
-  emit('layout-change', getLayout())
+  selfEmitGuard = true
+  const spec = getLayout()
+  layout.value = spec
+  nextTick(() => (selfEmitGuard = false))
 }
 
 const startDrag = (id) => {
@@ -294,7 +343,10 @@ const finishDock = (sourceId) => {
 
   tree.value = insertLeaf(tree.value, targetId, sourceId, side)
   scheduleLayout()
-  emit('layout-change', getLayout())
+  selfEmitGuard = true
+  const spec = getLayout()
+  layout.value = spec
+  nextTick(() => (selfEmitGuard = false))
 }
 
 const startSashDrag = (event, sash) => {
@@ -322,7 +374,7 @@ const startSashDrag = (event, sash) => {
     sizes[first] = (firstSize / span) * total
     sizes[second] = (secondSize / span) * total
     node.sizes = sizes
-    layout()
+    computeLayout()
   }
 
   const stop = () => {
@@ -330,7 +382,11 @@ const startSashDrag = (event, sash) => {
     window.removeEventListener('pointerup', stop)
     window.removeEventListener('pointercancel', stop)
     document.body.classList.remove('kbox-resizing')
-    emit('layout-change', getLayout())
+    selfEmitGuard = true
+    const spec = getLayout()
+    layout.value = spec
+   
+    nextTick(() => (selfEmitGuard = false))
   }
 
   window.addEventListener('pointermove', move)
@@ -351,11 +407,12 @@ provide(KBOX_CONTEXT, {
   startDrag,
   updateDockTarget,
   finishDock,
-  notifyLayoutChange: () => emit('layout-change', getLayout()),
+  notifyLayoutChange: () => { selfEmitGuard = true; const spec = getLayout(); layout.value = spec;; nextTick(() => (selfEmitGuard = false)) },
 })
 
 defineExpose({ getLayout })
 
+watchLayout()
 onMounted(() => {
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => scheduleLayout())
