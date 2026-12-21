@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build:pkgs": "pnpm -F @wdy90/kbox build && pnpm -F @wdy90/kcropper build",
+    "build": "pnpm build:pkgs && vite build",
+    "build:pages": "pnpm build:pkgs && vite build --mode pages",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -25,5 +27,6 @@
   },
   "engines": {
     "node": "^22.18.0 || >=24.12.0"
-  }
+  },
+  "packageManager": "pnpm@9.0.5"
 }
