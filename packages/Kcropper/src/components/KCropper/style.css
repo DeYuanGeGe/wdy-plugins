@@ -1,38 +1,12 @@
-/* KCropper：原生 <dialog> + 去白纸背景 + 裁剪框 */
+/* KCropper：canvas 核心画布（headless，控制 UI 与弹框由业务侧实现） */
 
-.kcropper-dialog {
-  padding: 0;
-  border: none;
-  border-radius: var(--kcropper-radius, 8px);
-  background: var(--kcropper-bg, #fff);
-  color: var(--kcropper-text-color, inherit);
-  box-shadow: var(--kcropper-shadow, 0 12px 36px rgba(0, 0, 0, 0.18));
-  max-width: min(92vw, 960px);
-  width: 100%;
-}
-
-.kcropper-dialog::backdrop {
-  background: var(--kcropper-backdrop, rgba(0, 0, 0, 0.55));
-  backdrop-filter: blur(2px);
-}
-
+/* 根元素 = canvas 容器；尺寸（尤其高度）由业务侧的外层容器决定 */
 .kcropper {
-  display: grid;
-  grid-template-columns: 1fr 220px;
-  gap: 16px;
-  padding: 16px;
-}
-
-/* 左侧 canvas 容器：相对定位承接 overlay */
-.kcropper__canvas {
   position: relative;
   display: flex;
   align-items: stretch;
   justify-content: stretch;
-  min-height: 320px;
-  max-height: 70vh;
   overflow: hidden;
-  border: 1px dashed color-mix(in srgb, currentColor 18%, transparent);
   border-radius: var(--kcropper-radius, 8px);
   background:
     linear-gradient(45deg, color-mix(in srgb, currentColor 6%, transparent) 25%, transparent 25%),
@@ -51,7 +25,13 @@
   cursor: crosshair;
 }
 
+/* 未加载占位：给个最小高度兜底，避免容器塌陷 */
 .kcropper__empty {
+  min-height: 200px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: color-mix(in srgb, currentColor 50%, transparent);
   font-size: 13px;
 }
@@ -90,111 +70,3 @@
 .kcropper__handle--ne { left: 100%; top: 0%;   cursor: nesw-resize; }
 .kcropper__handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
 .kcropper__handle--sw { left: 0%;   top: 100%; cursor: nesw-resize; }
-
-/* ========== 右侧控件 ========== */
-
-.kcropper__panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.kcropper__title {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.kcropper__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-}
-
-.kcropper__field-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  color: color-mix(in srgb, currentColor 72%, transparent);
-}
-
-.kcropper__field-value {
-  font-variant-numeric: tabular-nums;
-  color: var(--kcropper-text-color, inherit);
-  font-weight: 500;
-}
-
-.kcropper__range {
-  width: 100%;
-}
-
-.kcropper__crop-info {
-  font-size: 11px;
-  color: color-mix(in srgb, currentColor 55%, transparent);
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, currentColor 4%, transparent);
-}
-
-.kcropper__crop-row {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-}
-
-.kcropper__crop-row b {
-  font-variant-numeric: tabular-nums;
-  color: var(--kcropper-text-color, inherit);
-  font-weight: 500;
-}
-
-.kcropper__actions {
-  display: flex;
-  gap: 8px;
-  margin-top: auto;
-}
-
-.kcropper__hint {
-  font-size: 11px;
-  color: color-mix(in srgb, currentColor 50%, transparent);
-  margin: 0;
-}
-
-.kcropper__btn {
-  flex: 1;
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  background: transparent;
-  color: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-
-.kcropper__btn:hover:not(:disabled) {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
-
-.kcropper__btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.kcropper__btn--primary {
-  background: var(--kcropper-primary, #1d302b);
-  color: var(--kcropper-primary-text, #fff);
-  border-color: var(--kcropper-primary, #1d302b);
-}
-
-.kcropper__btn--primary:hover:not(:disabled) {
-  filter: brightness(1.05);
-}
-
-@media (max-width: 640px) {
-  .kcropper {
-    grid-template-columns: 1fr;
-  }
-}

@@ -1,7 +1,9 @@
 # @wdy90/kcropper
 
-基于 Canvas + 原生 `<dialog>` 的图片去白纸背景 + 区域裁剪组件。
-主要用于签名图片处理：用户拖动阈值滑块实时看到白纸部分变透明、纯黑文字保留，必要时框选裁剪出签名区域。
+基于 Canvas 的图片去白纸背景 + 区域裁剪**核心画布组件**（headless）。
+主要用于签名图片处理：白纸部分变透明、纯黑文字保留，可框选裁剪出签名区域。
+
+**组件只渲染 canvas 核心区域**——弹框、阈值滑块、确认按钮等控制 UI 全部由业务侧自行实现，通过 props 传入、events/expose 取出数据。
 
 零外部依赖，Vue 3.5+。
 
@@ -13,28 +15,27 @@ pnpm add @wdy90/kcropper
 yarn add @wdy90/kcropper
 ```
 
-```js
-import { KCropper } from '@wdy90/kcropper'
-import '@wdy90/kcropper/style.css'
-
-// 方式一：注册到 app 使用 v-model / 具名导入都行
-app.component('KCropper', KCropper)
-
-// 方式二：app.use 全量注册
-import KCropperPkg from '@wdy90/kcropper'
-app.use(KCropperPkg)
-```
-
 ## 使用
 
 ```vue
 <template>
-  <KCropper
-    v-model="open"
-    :source="source"
-    :threshold="180"
-    @confirm="handleFile"
-  />
+  <!-- 弹框与控制区由业务侧实现，这里用普通遮罩 div 演示 -->
+  <div v-if="open" class="my-modal" @click.self="open = false">
+    <div class="my-modal__body">
+      <!-- 组件本体：给 source / threshold，容器要指定高度 -->
+      <KCropper
+        ref="cropperRef"
+        style="height: 320px"
+        :source="source"
+        :threshold="threshold"
+        @selection-change="onSelectionChange"
+      />
+
+      <!-- 业务侧控制区 -->
+      <input v-model.number="threshold" type="range" min="0" max="255" />
+      <button @click="onConfirm">确认</button>
+    </div>
+  </div>
 
   <!-- 也可以直接从文件选择器喂 File 对象 -->
   <input type="file" accept="image/*" @change="onPickFile" />
@@ -42,48 +43,62 @@ app.use(KCropperPkg)
 
 <script setup>
 import { ref } from 'vue'
+import { KCropper } from '@wdy90/kcropper'
+import '@wdy90/kcropper/style.css'
 
 const open = ref(false)
-const source = ref('')            // 可以是 URL / base64 / File
+const source = ref('')        // 可以是 URL / base64 / File
+const threshold = ref(180)
+const selection = ref(null)
 
 const onPickFile = (e) => {
   source.value = e.target.files[0]  // 直接赋 File
   open.value = true
 }
 
-const handleFile = (file) => {
-  // file 是处理后的 PNG File 对象（已去底 + 可选裁剪）
-  // 可以直接上传、download、或转 base64
-  console.log(file.name, file.size)
+const onSelectionChange = (rect) => {
+  selection.value = rect  // 原始图片像素坐标，清除时为 null
+}
+
+const onConfirm = async () => {
+  const file = await cropperRef.value.getResult()  // 处理后的 PNG File
+  // 上传 / 下载 / 转 base64 ...
 }
 </script>
 ```
 
-## 交互
-
-| 操作 | 说明 |
-|---|---|
-| 拖动阈值滑块 | 实时看到白纸背景变透明（棋盘格透出），文字保持纯黑 |
-| 在 canvas 上拖动 | 创建裁剪选区（松开鼠标后生效） |
-| 拖 4 个角把手 | 调整选区大小 |
-| 点击选区外 | 清除当前选区，同时开始画新框 |
-| ESC / 点遮罩 / 取消 | 关闭弹框 |
-| 确认 | 输出 PNG File（原始像素精度，已去底 + 裁剪） |
+组件挂载后立即加载 `source` 并渲染处理预览；外层容器**必须给定高度**，canvas 按容器尺寸自适应（图片 contain 居中绘制）。
 
 ## Props
 
 | 属性 | 类型 | 默认 | 说明 |
 |---|---|---|---|
-| `modelValue` | `boolean` | `false` | 控制弹框显隐，支持 `v-model` |
-| `source` | `string \| File` | `''` | 图片来源——支持 http(s) URL、base64 / data: URL、或 File 对象（文件选择器选出来的直接传即可） |
-| `threshold` | `number` | `180` | 黑白分界阈值 0–255，越大越激进地把灰色像素变透明 |
+| `source` | `string \| File` | `''` | 图片来源——http(s) URL、base64 / data: URL、或 File 对象（文件选择器选出来的直接传即可）。变化时自动重新加载 |
+| `threshold` | `number` | `180` | 黑白分界阈值 0–255，由业务侧控制，变化时自动重绘预览（120ms 防抖） |
 
 ## Emits
 
 | 事件 | 参数 | 说明 |
 |---|---|---|
-| `update:modelValue` | `boolean` | 弹框显隐变化（v-model 同步） |
-| `confirm` | `File` | 确认后的 PNG 文件（已去底 + 可选裁剪） |
+| `selection-change` | `{ x, y, width, height } \| null` | 选区变化；坐标为**原始图片像素**（与导出结果精确对应），清除时为 `null` |
+| `loaded` | `{ width, height }` | 图片加载成功 |
+| `error` | `Error` | 图片加载失败 |
+
+## Expose（模板 ref 方法）
+
+| 方法 | 签名 | 说明 |
+|---|---|---|
+| `getResult` | `() => Promise<File>` | 按当前阈值 + 选区导出 PNG File（原始像素精度），业务侧用它对接自己的确认按钮/上传流程 |
+| `clearSelection` | `() => void` | 清除当前裁剪选区 |
+
+## 交互（canvas 核心区内置）
+
+| 操作 | 说明 |
+|---|---|
+| 在 canvas 上拖动 | 创建裁剪选区 |
+| 拖 4 个角把手 | 调整选区大小 |
+| 点击选区外 | 清除当前选区，同时开始画新框 |
+| 点击选区内拖动 | 整体移动选区 |
 
 ## Utils
 
@@ -115,19 +130,13 @@ const out = cropRegion(canvas, { x: 10, y: 20, width: 200, height: 80 })
 out.toBlob(blob => { /* ... */ }, 'image/png')
 ```
 
-## 样式变量
+## 样式
 
-通过 CSS 变量覆盖组件外观（在父级容器或 `:root` 上设置即可）：
+组件保持最低 UI 控制：只带棋盘格透明背景、选区遮罩和角把手，外观可用一个变量微调（弹框/按钮/文字样式完全由业务侧决定）：
 
 ```css
 :root {
-  --kcropper-bg: #fff;                    /* 弹框内容背景 */
-  --kcropper-text-color: inherit;         /* 弹框文字颜色 */
-  --kcropper-primary: #1d302b;            /* 确认按钮背景 */
-  --kcropper-primary-text: #fff;          /* 确认按钮文字 */
-  --kcropper-backdrop: rgba(0,0,0,0.55); /* 模态遮罩颜色 */
-  --kcropper-radius: 8px;                 /* 圆角 */
-  --kcropper-shadow: 0 12px 36px rgba(0,0,0,.18); /* 弹框阴影 */
+  --kcropper-radius: 8px;  /* canvas 容器圆角 */
 }
 ```
 

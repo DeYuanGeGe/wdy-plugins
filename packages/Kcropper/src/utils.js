@@ -7,25 +7,26 @@
  * @param {Number}            threshold  黑白分界阈值 (0-255)，默认 180
  */
 export function applyCutout(canvas, img, threshold = 180) {
-  canvas.width = img.width
-  canvas.height = img.height
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  ctx.drawImage(img, 0, 0)
+	canvas.width = img.width;
+	canvas.height = img.height;
+	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+	ctx.drawImage(img, 0, 0);
 
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  const data = imageData.data
+	const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+	const data = imageData.data;
 
-  for (let i = 0; i < data.length; i += 4) {
-    const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
-    if (gray > threshold) {
-      data[i + 3] = 0              // 背景透明
-    } else {
-      data[i] = 0; data[i + 1] = 0; data[i + 2] = 0  // 纯黑
-      data[i + 3] = 255
-    }
-  }
+	for (let i = 0; i < data.length; i += 4) {
+		const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+		if (gray > threshold) {
+			data[i + 3] = 0; // 背景透明
+		}
+		// else {
+		//   data[i] = 0; data[i + 1] = 0; data[i + 2] = 0  // 纯黑
+		//   data[i + 3] = 255
+		// }
+	}
 
-  ctx.putImageData(imageData, 0, 0)
+	ctx.putImageData(imageData, 0, 0);
 }
 
 /**
@@ -36,14 +37,15 @@ export function applyCutout(canvas, img, threshold = 180) {
  * @returns {HTMLCanvasElement} 新 canvas，尺寸 = 裁剪后区域的像素宽高
  */
 export function cropRegion(source, region) {
-  const { x, y, width, height } = region
-  const sx = Math.max(0, Math.floor(x))
-  const sy = Math.max(0, Math.floor(y))
-  const sw = Math.max(1, Math.min(Math.floor(width),  source.width  - sx))
-  const sh = Math.max(1, Math.min(Math.floor(height), source.height - sy))
+	const { x, y, width, height } = region;
+	const sx = Math.max(0, Math.floor(x));
+	const sy = Math.max(0, Math.floor(y));
+	const sw = Math.max(1, Math.min(Math.floor(width), source.width - sx));
+	const sh = Math.max(1, Math.min(Math.floor(height), source.height - sy));
 
-  const out = document.createElement('canvas')
-  out.width = sw; out.height = sh
-  out.getContext('2d').drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh)
-  return out
+	const out = document.createElement("canvas");
+	out.width = sw;
+	out.height = sh;
+	out.getContext("2d").drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh);
+	return out;
 }
