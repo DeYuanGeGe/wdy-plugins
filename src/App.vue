@@ -30,7 +30,7 @@ const $router = useRouter();
 function handleClick(index) {
 	$router.push(index);
 }
-const isDark = ref("light");
+const isDark = ref("dark");
 
 watch(isDark, (newVal) => {
 	document.documentElement.setAttribute("class", newVal);
