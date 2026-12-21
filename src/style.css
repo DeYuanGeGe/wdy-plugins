@@ -1,18 +1,46 @@
 html,
 body {
-    padding: 0;
-    margin: 0;
+	padding: 0;
+	margin: 0;
 }
 
 #app,
 .common-layout {
-    height: 100vh;
+	height: 100vh;
 }
 
 .content-container {
-    flex: 1;
+	flex: 1;
 }
 
 .el-container {
-    flex: 1;
+	flex: 1;
+}
+
+:root {
+	--kcropper-bg: #fff; /* 弹框内容背景 */
+	--kcropper-text-color: inherit; /* 弹框文字颜色 */
+	--kcropper-primary: #1d302b; /* 确认按钮背景 */
+	--kcropper-primary-text: #fff; /* 确认按钮文字 */
+	--kcropper-backdrop: rgba(0, 0, 0, 0.55); /* 模态遮罩颜色 */
+	--kcropper-radius: 8px; /* 圆角 */
+	--kcropper-shadow: 0 12px 36px rgba(0, 0, 0, 0.18); /* 弹框阴影 */
+}
+
+.dark {
+	--kcropper-bg: #1e1e1e; /* 深色背景 */
+	--kcropper-text-color: #fff; /* 深色模式下的文字 */
+	--kcropper-primary: #409eff; /* 深色模式下的主色 */
+	--kcropper-backdrop: rgba(0, 0, 0, 0.8); /* 更深的遮罩 */
+	--kcropper-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+
+	--kbox-text-color: #edf4ef;
+	--kbox-header-bg: #303e37;
+	--kbox-button-color: #b4c3ba;
+	--kbox-button-hover-color: #ffffff;
+	--kbox-toolbar-bg: rgb(33 46 39 / 94%);
+	--kbox-toolbar-icon-color: #9ed5b5;
+	--kbox-toolbar-icon-hover-bg: #405a49;
+	--kbox-toolbar-icon-active-bg: #9ed5b5;
+	--kbox-toolbar-icon-active-color: #202b27;
 }
