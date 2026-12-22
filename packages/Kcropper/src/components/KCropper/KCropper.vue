@@ -34,8 +34,10 @@ import { applyCutout, cropRegion } from "../../utils.js";
 const props = defineProps({
 	/** 图片来源：URL 字符串 / base64 字符串 / File 对象 */
 	source: { type: [String, File], default: "" },
-	/** 黑白分界阈值 0-255，由业务侧控制，变化时自动重绘 */
-	threshold: { type: Number, default: 180 }
+	/** 背景判定阈值 0-255，越大越激进（更多像素被透明化），默认 180 */
+	threshold: { type: Number, default: 180 },
+	/** 是否保留原色（红/蓝等彩色文字原样保留），false 则强制压成纯黑，默认 true */
+	preserveColor: { type: Boolean, default: true }
 });
 
 const emit = defineEmits([
@@ -160,7 +162,7 @@ const drawPreview = () => {
 	if (!img || !imgCanvas || !preview) return false;
 
 	// 1. 原始尺寸 imgCanvas：applyCutout 处理像素
-	applyCutout(imgCanvas, img, props.threshold);
+	applyCutout(imgCanvas, img, props.threshold, props.preserveColor);
 
 	// 2. preview canvas：contain 居中绘制处理后的结果
 	const ctx = preview.getContext("2d");
@@ -177,8 +179,9 @@ const schedulePreview = () => {
 	debounceTimer = setTimeout(drawPreview, 120);
 };
 
-/* 阈值由业务侧控制，变化时重绘预览 */
+/* 阈值 / 保留原色开关由业务侧控制，变化时重绘预览 */
 watch(() => props.threshold, schedulePreview);
+watch(() => props.preserveColor, schedulePreview);
 
 /* ========== 裁剪框交互 ========== */
 
